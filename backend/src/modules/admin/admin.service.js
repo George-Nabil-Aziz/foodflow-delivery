@@ -15,6 +15,7 @@ import * as restaurants from '../restaurants/index.js';
 import * as orders from '../orders/index.js';
 import * as discounts from '../discounts/index.js';
 import * as promotions from '../promotions/index.js';
+import * as wallet from '../wallet/index.js';
 import * as delivery from '../delivery/index.js';
 import * as payments from '../payments/index.js';
 import * as reviews from '../reviews/index.js';
@@ -698,6 +699,34 @@ export async function deleteDiscountCode(adminUserId, id, { reason }) {
       trx,
     );
     return { id, deleted: true };
+  });
+}
+
+/* ---------------------------------------------------------------- wallets */
+
+/** Only a customer has a wallet; anyone else is as unknown as a missing user. */
+async function customerOr404(userId, trx) {
+  const user = await users.getUserById(userId, trx);
+  if (!user || user.role !== 'CUSTOMER') throw new NotFoundError('RESOURCE_NOT_FOUND');
+  return user;
+}
+
+export async function getCustomerWallet(userId) {
+  await customerOr404(userId);
+  return wallet.adminWalletView(userId);
+}
+
+/** Goodwill credit (spec-24 BR-WL7): the entry and its audit row commit together. */
+export async function creditCustomerWallet(adminUserId, userId, { amount, reason }) {
+  return withTransaction(async (trx) => {
+    await customerOr404(userId, trx);
+    const entry = await wallet.creditFromAdmin(adminUserId, userId, { amount, reason }, trx);
+    await audit(
+      { adminUserId, action: 'WALLET_CREDITED', entityType: 'user', entityId: userId,
+        metadata: { amount: entry.amount, reason, entryId: entry.id } },
+      trx,
+    );
+    return wallet.adminWalletView(userId, trx);
   });
 }
 

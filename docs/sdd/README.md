@@ -55,8 +55,8 @@ docs/sdd/
 │   ├── security.md              ← threat model, auth, authorization, ADR-004/005/006/010
 │   └── testing-strategy.md      ← the pyramid, suites, E2E scenarios, gates
 │
-├── specs/    spec-01 … spec-21  ← what each area must do
-├── stories/  story-01 … story-21 ← vertical slices with acceptance criteria
+├── specs/    spec-01 … spec-24  ← what each area must do
+├── stories/  story-01 … story-24 ← vertical slices with acceptance criteria
 │
 ├── implementation-plan.md       ← six phases, TDD task breakdown
 ├── dependency-map.md            ← coverage matrix, graph, parallelization
@@ -91,6 +91,9 @@ docs/sdd/
 | 19 | [Delivery ETA](specs/spec-19-delivery-eta.md) | Estimated delivery window, recomputed at each status change |
 | 20 | [Live Driver Tracking](specs/spec-20-live-driver-tracking.md) | Driver position on a map for the order's customer, no history kept |
 | 21 | [Reorder](specs/spec-21-reorder.md) | Order a past order again at live prices, reporting what could not be re-added |
+| 22 | [Restaurant Promotions](specs/spec-22-restaurant-promotions.md) | Owner-run automatic promotions; the better of promotion and code, never both |
+| 23 | [Scheduled Orders](specs/spec-23-scheduled-orders.md) | Deliver later: slots, the SCHEDULED status and the release job |
+| 24 | [Wallet & Loyalty Points](specs/spec-24-wallet-loyalty.md) | EGP wallet with an append-only ledger; points earned on delivery |
 
 ## Stories
 
@@ -117,6 +120,9 @@ docs/sdd/
 | 19 | [Delivery ETA](stories/story-19-delivery-eta.md) | 9 | 06, 07, 17, 18 |
 | 20 | [Live Driver Tracking](stories/story-20-live-driver-tracking.md) | 9 | 08, 14, 19 |
 | 21 | [Reorder](stories/story-21-reorder.md) | 9 | 05, 06, 15, 18 |
+| 22 | [Restaurant Promotions](stories/story-22-restaurant-promotions.md) | 10 | 05, 06, 12, 17 |
+| 23 | [Scheduled Orders](stories/story-23-scheduled-orders.md) | 10 | 03, 06, 07, 11, 19 |
+| 24 | [Wallet & Loyalty Points](stories/story-24-wallet-loyalty.md) | 10 | 06, 07, 10, 11 |
 
 ---
 
@@ -155,8 +161,8 @@ payload rules ([ADR-011](architecture/api-design.md#adr-011-action-endpoints-for
 
 Verified before sign-off:
 
-- ✅ 21 specs, numbered `spec-01`–`spec-21`, no gaps or duplicates. Specs 11–21 were added after v1, each with its own story (story-11 – story-21).
-- ✅ Exactly 21 stories, numbered `story-01`–`story-21`, no gaps or duplicates.
+- ✅ 24 specs, numbered `spec-01`–`spec-24`, no gaps or duplicates. Specs 11–24 were added after v1, each with its own story (story-11 – story-24).
+- ✅ Exactly 24 stories, numbered `story-01`–`story-24`, no gaps or duplicates.
 - ✅ Every spec is implemented by ≥1 story; every story cites ≥1 spec ([coverage matrix](dependency-map.md#1-coverage-matrix)).
 - ✅ Every story has Gherkin acceptance criteria.
 - ✅ All 10 order transitions define actors and guards; illegal transitions are enumerated and tested.

@@ -14,6 +14,7 @@ import { adminRouter } from './modules/admin/index.js';
 import { eventsRouter } from './modules/events/index.js';
 import { favouritesRouter } from './modules/favourites/index.js';
 import { paymentsRouter } from './modules/payments/index.js';
+import { walletRouter } from './modules/wallet/index.js';
 
 export const apiRouter = Router();
 
@@ -50,3 +51,4 @@ apiRouter.use('/admin', adminRouter);
 apiRouter.use('/events', eventsRouter);
 apiRouter.use('/payments', paymentsRouter);
 apiRouter.use('/favourites', favouritesRouter);
+apiRouter.use('/wallet', walletRouter);

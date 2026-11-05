@@ -33,6 +33,7 @@ import * as payments from '../payments/index.js';
 import * as discounts from '../discounts/index.js';
 import * as analytics from '../analytics/index.js';
 import * as promotions from '../promotions/index.js';
+import * as wallet from '../wallet/index.js';
 import { notify } from '../../shared/notifications.js';
 import { haversineKm } from '../../shared/geo.js';
 import { publishAfterCommit, EVENT_TYPES } from '../../shared/events/index.js';
@@ -131,7 +132,7 @@ const promotionOf = (orderId) => promotions.getOrderPromotion(orderId);
  * Note what the input does NOT contain: prices. The client sends an address and
  * a note; every monetary figure is computed here (BR-O5).
  */
-export async function checkout(customerUserId, { addressId, customerNote, paymentMethod, scheduledFor }) {
+export async function checkout(customerUserId, { addressId, customerNote, paymentMethod, scheduledFor, walletAmount }) {
   const isCard = paymentMethod === 'CARD';
   if (isCard) payments.assertCardEnabled();
 
@@ -175,7 +176,7 @@ export async function checkout(customerUserId, { addressId, customerNote, paymen
           foodItemId: l.foodItemId, name: l.name, description: l.description,
           basePrice: l.basePrice, quantity: l.quantity, notes: l.notes, optionIds: l.optionIds,
         })),
-        discountCode: activeCart.discountCode, schedule },
+        discountCode: activeCart.discountCode, schedule, walletAmount },
       { id: customerUserId, role: 'CUSTOMER' },
       trx,
     );
@@ -183,13 +184,16 @@ export async function checkout(customerUserId, { addressId, customerNote, paymen
     if (isCard) {
       // A discount can bring the total to zero, and a gateway cannot take a
       // zero payment: that order would only sit unpaid until it timed out.
-      if (money.isZero(created.total_amount)) {
+      // The same holds when the wallet covers the whole total (spec-24 BR-WL6).
+      const due = money.subtract(created.total_amount, created.wallet_amount);
+      if (money.isZero(due)) {
         throw new ValidationError('UNPROCESSABLE', {
           details: [{ field: 'paymentMethod', issue: 'There is nothing to pay by card. Choose cash on delivery.' }],
         });
       }
+      // The card pays what the wallet did not.
       await payments.initiate(
-        { orderId: created.id, customerUserId, amount: created.total_amount }, trx,
+        { orderId: created.id, customerUserId, amount: due }, trx,
       );
     }
     await cart.markConverted(activeCart.id, trx);
@@ -327,7 +331,7 @@ export async function notifyStatusChange(order, toStatus) {
 
 /** Prices, checks the minimum and writes the order, its lines and first event. */
 async function insertOrder(
-  { customerUserId, restaurant, lines, addressId, customerNote, paymentMethod, discountCode, schedule = null },
+  { customerUserId, restaurant, lines, addressId, customerNote, paymentMethod, discountCode, schedule = null, walletAmount = null },
   actor,
   trx,
 ) {
@@ -425,6 +429,15 @@ async function insertOrder(
     };
   }
 
+  // Part or all of the total from the wallet (spec-24): never more than the
+  // total; the balance is checked when it is taken, below.
+  const fromWallet = money.format(walletAmount ?? money.ZERO);
+  if (money.compare(fromWallet, totals.totalAmount) > 0) {
+    throw new ValidationError('WALLET_EXCEEDS_TOTAL', {
+      details: [{ field: 'walletAmount', issue: `The order total is ${totals.totalAmount}.`, total: totals.totalAmount }],
+    });
+  }
+
   const created = await repo.insertOrderWithUniqueNumber(
     {
       ...eta,
@@ -445,6 +458,7 @@ async function insertOrder(
       tax_amount: totals.taxAmount,
       total_amount: totals.totalAmount,
       payment_method: paymentMethod ?? 'CASH_ON_DELIVERY',
+      wallet_amount: fromWallet,
       customer_note: customerNote ?? null,
     },
     generateOrderNumber,
@@ -488,6 +502,8 @@ async function insertOrder(
       trx,
     );
   }
+
+  await wallet.payForOrder(customerUserId, { orderId: created.id, amount: fromWallet, total: totals.totalAmount }, trx);
 
   await repo.appendEvent(
     { orderId: created.id, from: null, to: created.status, actorUserId: actor.id, actorRole: actor.role },
@@ -558,6 +574,13 @@ async function transitionInTransaction(orderId, toStatus, actor, { reason, note,
   if (ETA_RECOMPUTE_STATUSES.includes(toStatus)) Object.assign(patch, await etaPatch(order, toStatus, trx));
 
   const updated = await repo.updateOrder(orderId, patch, trx);
+
+  // Wallet and points move with the status, in the same transaction (spec-24):
+  // a cancelled order gives its wallet part back, a delivered one earns points.
+  if (toStatus === 'CANCELLED') {
+    await wallet.returnForOrder(order.customer_user_id, { orderId, amount: order.wallet_amount }, trx);
+  }
+  if (toStatus === 'DELIVERED') await wallet.earnForOrder(updated, trx);
 
   await repo.appendEvent(
     {

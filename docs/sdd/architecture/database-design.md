@@ -474,6 +474,19 @@ The state (ACTIVE, SCHEDULED, EXPIRED, INACTIVE, DISABLED) is derived, not store
 An order has a promotion **or** a code, never both (BR-PR4); either way the
 amount is `orders.discount_amount`, so `chk_orders_totals` is unchanged.
 
+### `wallets`, `wallet_entries`, `loyalty_entries` (spec-24)
+`wallets`: `user_id` PK → `users(id)`, `balance numeric(10,2) ≥ 0`, `points integer ≥ 0`.
+`wallet_entries`: `user_id` → `wallets`, `kind` (`ADMIN_CREDIT`, `COMPLAINT_REFUND`,
+`ORDER_PAYMENT`, `ORDER_RETURN`, `POINTS_REDEMPTION`), signed `amount <> 0`,
+`balance_after ≥ 0`, `order_id` (`ON DELETE SET NULL`), `reason`, `created_by`;
+`idx_wallet_entries_user (user_id, created_at DESC)`, unique `(order_id, kind)` for
+`ORDER_PAYMENT`/`ORDER_RETURN`. `loyalty_entries`: `kind` (`EARNED`/`REDEEMED`),
+signed `points`, `balance_after ≥ 0`, `order_id`; unique `order_id` for `EARNED`.
+Both ledgers are **append-only**: a trigger refuses UPDATE and DELETE. The wallet
+row is locked and updated in the same transaction as each entry (BR-WL1).
+`orders.wallet_amount` (`0 ≤ wallet_amount ≤ total_amount`) is the part paid
+from the wallet; the card or the driver takes `total_amount − wallet_amount`.
+
 ### `order_status_events`
 Append-only audit (FR-6.4). `order_id` `ON DELETE CASCADE`, `from_status`
 (nullable for the creation event), `to_status`, `actor_user_id` (nullable for
@@ -631,6 +644,9 @@ Knex migrations, one per logical change, named
 21. `020_order_promotions` (spec-22): `order_promotions` (unique per order, `funded_by`)
 22. `021_order_status_scheduled` (spec-23): `SCHEDULED` added to `order_status`, before `PENDING` (alone, because a new enum value cannot be used in its own transaction)
 23. `022_scheduled_orders` (spec-23): `orders.scheduled_for`, `release_at`, `released_at`, two checks and `idx_orders_release`
+24. `023_wallets` (spec-24): `wallets`, `wallet_entries` with the append-only trigger
+25. `024_loyalty_points` (spec-24): `wallets.points`, `loyalty_entries` (append-only, one `EARNED` per order)
+26. `025_order_wallet_amount` (spec-24): `orders.wallet_amount` and `chk_orders_wallet`
 
 Migrations never contain business logic and are never edited after being applied
 to a shared environment — corrections ship as new migrations.

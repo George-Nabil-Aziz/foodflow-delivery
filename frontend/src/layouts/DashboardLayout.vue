@@ -32,6 +32,7 @@ const NAV = {
     { to: { name: 'restaurants' }, label: 'Restaurants', always: true },
     { to: { name: 'orders' }, label: 'My orders', always: true },
     { to: { name: 'favourites' }, label: 'Favourites', always: true },
+    { to: { name: 'wallet' }, label: 'Wallet', always: true },
     { to: { name: 'cart' }, label: 'Cart', always: true, also: ['checkout'], showsCart: true },
     { to: { name: 'profile' }, label: 'Profile', always: true },
     { to: { name: 'addresses' }, label: 'Addresses', always: true },

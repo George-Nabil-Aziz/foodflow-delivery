@@ -760,6 +760,21 @@ when there are no reviews.
 
 ---
 
+## 10b. Wallet — `/api/wallet` (spec-24)
+
+| Method | Route | Auth | Purpose |
+|--------|-------|------|---------|
+| GET | `/api/wallet` | C +own | `{ balance, points, redeemablePoints, rates: { egpPerPoint, redeemPoints, redeemValue } }` |
+| GET | `/api/wallet/entries` | C +own | Wallet ledger, newest first (paginated) |
+| GET | `/api/wallet/points` | C +own | Points ledger, newest first (paginated) |
+| POST | `/api/wallet/redeem` | C +own | `{ points }` in whole steps of `redeemPoints` |
+| GET | `/api/admin/users/:id/wallet` | A | A customer's wallet and latest entries; 404 for a non-customer |
+| POST | `/api/admin/users/:id/wallet/credits` | A | `{ amount (0.01–5000), reason (5–300) }`; audited `WALLET_CREDITED` |
+
+`POST /api/orders` takes an optional `walletAmount` (422 `WALLET_INSUFFICIENT_BALANCE`,
+422 `WALLET_EXCEEDS_TOTAL`); order payloads carry `walletAmount` and `amountDue`, and
+a driver's delivery carries `amountDue`. A card is charged `amountDue`.
+
 ## 10a. Payments — `/api/payments` (spec-11)
 
 | Method | Route | Auth | Purpose |

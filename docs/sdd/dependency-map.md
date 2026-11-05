@@ -196,6 +196,9 @@ concurrently would produce exactly the class of bug the design exists to prevent
 | FR-19 Delivery ETA | spec-19 | story-19 | `deliveryEta.test` (unit and integration) |
 | FR-20 Live driver tracking | spec-20 | story-20 | `driverTracking.test` (integration and frontend) |
 | FR-21 Reorder | spec-21 | story-21 | `reorder.test`, `reorderPlan.test` |
+| FR-22 Restaurant promotions | spec-22 | story-22 | `promotions.test`, `promotionPricing.test` |
+| FR-23 Scheduled orders | spec-23 | story-23 | `scheduledOrders.test`, `scheduling.test`, `orderStateMachine.test` |
+| FR-24 Wallet & loyalty | spec-24 | story-24 | `wallet.test`, `walletRules.test` |
 | NFR-1 Boundaries | spec-01 | story-01 | lint rule + fixture test |
 | NFR-7 Atomicity | spec-07 | story-06 | `transactional.integration` |
 | NFR-8 Concurrency | spec-07, spec-08 | story-06, story-07, story-08 | `concurrency.integration` |

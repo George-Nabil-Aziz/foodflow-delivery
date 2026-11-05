@@ -162,7 +162,11 @@ async function act(key) {
           </li>
         </ul>
         <p class="mt-3 font-semibold text-slate-900">
-          {{ t('Collect {amount} in cash', { amount: formatMoney(delivery.totalAmount) }) }}
+          <!-- What the wallet already paid is not collected again (spec-24). -->
+          <template v-if="Number(delivery.amountDue ?? delivery.totalAmount) > 0">
+            {{ t('Collect {amount} in cash', { amount: formatMoney(delivery.amountDue ?? delivery.totalAmount) }) }}
+          </template>
+          <template v-else>{{ t('Nothing to collect: already paid') }}</template>
         </p>
       </section>
 

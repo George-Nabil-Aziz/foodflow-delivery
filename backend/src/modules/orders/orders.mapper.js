@@ -1,5 +1,6 @@
 import { maskPhone, firstName } from '../../shared/mask.js';
 import { etaWindow } from './deliveryEta.js';
+import { money } from '../../shared/money.js';
 
 /**
  * Response mappers are allow-lists: they name the fields to include, never
@@ -58,6 +59,9 @@ const baseOrder = (row) => ({
   promotion: row.promotion ? { name: row.promotion.name, amount: row.promotion.amount } : null,
   taxAmount: row.tax_amount,
   totalAmount: row.total_amount,
+  // Paid from the wallet (spec-24), and what is left for the card or the driver.
+  walletAmount: row.wallet_amount ?? '0.00',
+  amountDue: money.subtract(row.total_amount, row.wallet_amount ?? '0.00'),
   paymentMethod: row.payment_method,
   customerNote: row.customer_note,
   cancelledBy: row.cancelled_by,

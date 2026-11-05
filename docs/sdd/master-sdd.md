@@ -253,6 +253,15 @@ FR-9.7 – FR-9.9 (driver creation, review moderation, stuck orders) are detaile
 ### FR-21 Reorder — [spec-21](specs/spec-21-reorder.md)
 - A customer can order a past order again: the cart is rebuilt with the same items, options and notes at live prices, and anything that could not be re-added is reported with its reason.
 
+### FR-22 Restaurant Promotions — [spec-22](specs/spec-22-restaurant-promotions.md)
+- Restaurant owners run percentage, amount-off and buy-X-get-Y promotions on their own menu, applied automatically; a customer gets the better of a promotion and a discount code, never both. Admins can switch any promotion off.
+
+### FR-23 Scheduled Orders — [spec-23](specs/spec-23-scheduled-orders.md)
+- Customers can order for a 15-minute slot up to 7 days ahead inside the restaurant's hours; the order waits as `SCHEDULED`, invisible to the restaurant, until a job releases it in time for the slot. It can be cancelled freely until then.
+
+### FR-24 Wallet & Loyalty Points — [spec-24](specs/spec-24-wallet-loyalty.md)
+- Each customer has an EGP wallet backed by an append-only ledger, credited by support and complaint refunds and spent at checkout; delivered orders earn points that are redeemed for wallet credit.
+
 ---
 
 ## 6. Non-Functional Requirements
@@ -747,6 +756,9 @@ reviews → the restaurant's rating average updates.
 | [spec-19](specs/spec-19-delivery-eta.md) | Delivery ETA | story-19 |
 | [spec-20](specs/spec-20-live-driver-tracking.md) | Live Driver Tracking | story-20 |
 | [spec-21](specs/spec-21-reorder.md) | Reorder | story-21 |
+| [spec-22](specs/spec-22-restaurant-promotions.md) | Restaurant Promotions | story-22 |
+| [spec-23](specs/spec-23-scheduled-orders.md) | Scheduled Orders | story-23 |
+| [spec-24](specs/spec-24-wallet-loyalty.md) | Wallet & Loyalty Points | story-24 |
 
 ## 19. Stories Index
 

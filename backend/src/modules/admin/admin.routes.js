@@ -16,6 +16,7 @@ import { createAddressSchema } from '../users/index.js';
 import { platformStats } from './stats.service.js';
 import { lineKeyOf } from '../menu/index.js';
 import { adminPromotionsQuery } from '../promotions/index.js';
+import { adminCreditSchema } from '../wallet/index.js';
 
 /** Reason is mandatory on every destructive action (BR-AD5, FR-9.4). */
 const reasonSchema = z.object({
@@ -322,6 +323,21 @@ adminRouter.post(
 adminRouter.post('/payments/:id/refund', validate({ params: idParam }), asyncHandler(async (req, res) => {
   res.json(ok(await service.retryRefund(req.user.id, req.validated.params.id), { requestId: req.id }));
 }));
+
+/* ---------------------------------------------------------------- wallets */
+
+// A customer's wallet and points, and a goodwill credit with an audited reason (spec-24).
+adminRouter.get('/users/:id/wallet', validate({ params: idParam }), asyncHandler(async (req, res) => {
+  res.json(ok(await service.getCustomerWallet(req.validated.params.id), { requestId: req.id }));
+}));
+
+adminRouter.post(
+  '/users/:id/wallet/credits',
+  validate({ params: idParam, body: adminCreditSchema }),
+  asyncHandler(async (req, res) => {
+    res.status(201).json(ok(await service.creditCustomerWallet(req.user.id, req.validated.params.id, req.validated.body), { requestId: req.id }));
+  }),
+);
 
 /* ------------------------------------------------------------ promotions */
 

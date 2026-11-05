@@ -67,6 +67,13 @@ export const orderApi = {
   simulatePayment: (id) => http.post(`/orders/${id}/payment/simulate`),
 };
 
+export const walletApi = {
+  summary: () => http.get('/wallet'),
+  entries: (params) => http.get('/wallet/entries', { params }),
+  points: (params) => http.get('/wallet/points', { params }),
+  redeem: (points) => http.post('/wallet/redeem', { points }),
+};
+
 export const paymentApi = {
   config: () => http.get('/payments/config'),
 };
@@ -182,4 +189,6 @@ export const adminApi = {
   auditLogs: (params) => http.get('/admin/audit-logs', { params }),
   promotions: (params) => http.get('/admin/promotions', { params }),
   deactivatePromotion: (id, reason) => http.post(`/admin/promotions/${id}/deactivate`, { reason }),
+  customerWallet: (id) => http.get(`/admin/users/${id}/wallet`),
+  creditWallet: (id, body) => http.post(`/admin/users/${id}/wallet/credits`, body),
 };

@@ -17,6 +17,7 @@ import PageTitle from '../../components/shared/PageTitle.vue';
 import FilterSearch from '../../components/shared/FilterSearch.vue';
 import FilterSelect from '../../components/shared/FilterSelect.vue';
 import DetailsDialog from '../../components/shared/DetailsDialog.vue';
+import CustomerWalletDialog from '../../components/admin/CustomerWalletDialog.vue';
 
 /**
  * One account list per role: Customers and Admins in the sidebar. Restaurant
@@ -24,6 +25,8 @@ import DetailsDialog from '../../components/shared/DetailsDialog.vue';
  * deliveries decide what an admin may do.
  */
 const props = defineProps({ role: { type: String, required: true } }); // 'CUSTOMER' | 'ADMIN'
+// The customer whose wallet dialog is open (spec-24).
+const walletUser = ref(null);
 
 const COPY = {
   CUSTOMER: { title: 'Customers', add: 'Add a customer', addRoute: 'admin-customer-new', loading: 'Loading customers', empty: 'No customers match these filters' },
@@ -244,6 +247,11 @@ async function restore(user) {
                      last administrator out is unrecoverable. -->
                 <span v-else-if="user.id === auth.user?.id" class="text-xs text-slate-500">{{ t('This is you') }}</span>
                 <span v-else class="flex flex-wrap gap-x-4 gap-y-2">
+                  <!-- Wallet and goodwill credit (spec-24). -->
+                  <button v-if="role === 'CUSTOMER'" type="button" class="action-link text-brand-700 hover:underline"
+                          @click="walletUser = user">
+                    {{ t('Wallet') }}
+                  </button>
                   <button v-if="user.status === 'ACTIVE'" type="button" :disabled="busy === user.id"
                           class="action-link text-red-700 hover:underline" @click="askSuspend(user)">
                     {{ t('Suspend') }}
@@ -268,6 +276,7 @@ async function restore(user) {
 
     <ConfirmDialog :open="dialog.open" :config="dialog.config"
                    @accept="confirmAction" @cancel="dialog.open = false" />
+    <CustomerWalletDialog :open="Boolean(walletUser)" :user="walletUser" @close="walletUser = null" />
     <DetailsDialog :open="details.open" :loading="details.loading" :title="details.user?.fullName ?? ''"
                    :fields="detailFields" @close="details.open = false" />
   </div>

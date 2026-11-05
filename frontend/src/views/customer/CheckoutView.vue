@@ -1,7 +1,7 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue';
 import { RouterLink, useRouter } from 'vue-router';
-import { addressApi, orderApi, paymentApi } from '../../services/api.js';
+import { addressApi, orderApi, paymentApi, walletApi } from '../../services/api.js';
 import { useCartStore } from '../../stores/cart.store.js';
 import { useUiStore } from '../../stores/ui.store.js';
 import { formatMoney } from '../../utils/money.js';
@@ -30,11 +30,20 @@ const paymentMethod = ref('CASH_ON_DELIVERY');
 const cardEnabled = ref(false);
 // null = as soon as possible; an ISO slot = deliver later (spec-23).
 const scheduledFor = ref(null);
+// Wallet credit towards the total (spec-24). The server checks it again.
+const walletBalance = ref('0.00');
+const useWallet = ref(false);
+const walletAmount = ref('');
+const walletMax = computed(() => Math.min(Number(walletBalance.value), Number(cart.totals.total)).toFixed(2));
+const walletPart = computed(() => (useWallet.value ? Number(walletAmount.value || 0) : 0));
+const amountDue = computed(() => Math.max(0, Number(cart.totals.total) - walletPart.value).toFixed(2));
+const walletCoversAll = computed(() => useWallet.value && Number(amountDue.value) === 0);
 
 onMounted(async () => {
   try {
     // A failing config call just hides the card option; cash always works.
     paymentApi.config().then((res) => { cardEnabled.value = res.data.cardEnabled; }).catch(() => {});
+    walletApi.summary().then((res) => { walletBalance.value = res.data.balance; }).catch(() => {});
     const [cartRes, addressRes] = await Promise.all([cart.load(), addressApi.list()]);
     addresses.value = addressRes.data;
     selectedAddressId.value = addresses.value.find((a) => a.isDefault)?.id ?? addresses.value[0]?.id ?? null;
@@ -47,7 +56,10 @@ onMounted(async () => {
   }
 });
 
-const canPlace = computed(() => Boolean(selectedAddressId.value) && !placing.value
+const walletValid = computed(() => !useWallet.value
+  || (walletPart.value > 0 && walletPart.value <= Number(walletMax.value)));
+const canPlace = computed(() => Boolean(selectedAddressId.value) && !placing.value && walletValid.value
+  && !(walletCoversAll.value && paymentMethod.value === 'CARD')
   && (scheduledFor.value ? cart.cart?.canSchedule === true : cart.canCheckout));
 
 /** Maps each documented checkout failure to a specific, actionable message. */
@@ -76,6 +88,10 @@ function messageFor(err) {
     }
     case 'RESTAURANT_UNAVAILABLE':
       return t('This restaurant stopped accepting orders. Your cart has been kept.');
+    case 'WALLET_INSUFFICIENT_BALANCE':
+      return t('Your wallet balance is not enough for this.');
+    case 'WALLET_EXCEEDS_TOTAL':
+      return t('You cannot use more wallet credit than the order total.');
     case 'SLOT_UNAVAILABLE':
       return t('That delivery time is no longer available. Choose another time.');
     case 'CARD_PAYMENTS_UNAVAILABLE':
@@ -103,6 +119,7 @@ async function placeOrder() {
       customerNote: customerNote.value || undefined,
       paymentMethod: paymentMethod.value,
       ...(scheduledFor.value ? { scheduledFor: scheduledFor.value } : {}),
+      ...(useWallet.value && walletPart.value > 0 ? { walletAmount: walletPart.value.toFixed(2) } : {}),
     });
     cart.reset();
     await cart.load().catch(() => {});
@@ -177,6 +194,24 @@ async function placeOrder() {
           <textarea id="order-note" v-model="customerNote" rows="3" maxlength="500" class="field-input"
                     :placeholder="t('Ring the bell twice')" />
           <p class="mt-1 text-xs text-slate-500">{{ customerNote.length }}/500</p>
+        </div>
+
+        <div v-if="Number(walletBalance) > 0" class="card p-4" data-testid="wallet-at-checkout">
+          <label class="inline-flex items-center gap-2 text-sm font-medium text-slate-900">
+            <input v-model="useWallet" type="checkbox" @change="walletAmount = useWallet ? walletMax : ''">
+            {{ t('Use my wallet ({amount} available)', { amount: formatMoney(walletBalance) }) }}
+          </label>
+          <div v-if="useWallet" class="mt-3">
+            <label for="wallet-amount" class="field-label">{{ t('Amount from the wallet') }}</label>
+            <input id="wallet-amount" v-model="walletAmount" type="number" min="0.01" :max="walletMax" step="0.01" class="field-input max-w-xs">
+            <p v-if="!walletValid" class="mt-1 text-sm text-rose-700" role="alert">
+              {{ t('Enter an amount up to {max}.', { max: formatMoney(walletMax) }) }}
+            </p>
+            <p v-else class="mt-1 text-sm text-slate-600">
+              {{ walletCoversAll ? t('Your wallet covers the whole order. Choose cash on delivery: there is nothing to collect.')
+                : t('Left to pay: {amount}', { amount: formatMoney(amountDue) }) }}
+            </p>
+          </div>
         </div>
 
         <div class="card p-4">

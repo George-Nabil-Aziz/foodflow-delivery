@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { CANCELLATION_REASONS, ORDER_STATUSES, PAYMENT_METHODS } from '../../shared/constants.js';
-import { optionalTrimmed, paginationQuery, uuid } from '../../shared/validation/common.js';
+import { moneyAmount, optionalTrimmed, paginationQuery, uuid } from '../../shared/validation/common.js';
 
 /**
  * Checkout input. Note what is absent: every monetary field.
@@ -14,6 +14,8 @@ export const checkoutSchema = z.object({
   // Deliver later (spec-23): an ISO time on a 15-minute mark; the server
   // checks the window and the restaurant's hours.
   scheduledFor: z.coerce.date().optional().nullable(),
+  // Wallet credit to put towards the total (spec-24); checked on the server.
+  walletAmount: moneyAmount({ min: 0, max: 99999.99 }).optional().nullable(),
 });
 
 /** The gateway payment id the browser got back after paying. Only a pointer: the gateway is asked. */

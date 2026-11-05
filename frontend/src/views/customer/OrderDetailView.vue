@@ -293,6 +293,14 @@ async function submitReview() {
               <div class="flex justify-between border-t border-slate-200 pt-2 font-semibold">
                 <dt>{{ t('Total') }}</dt><dd>{{ formatMoney(order.totalAmount) }}</dd>
               </div>
+              <template v-if="Number(order.walletAmount) > 0">
+                <div class="flex justify-between text-emerald-800">
+                  <dt>{{ t('Paid from your wallet') }}</dt><dd>&minus;{{ formatMoney(order.walletAmount) }}</dd>
+                </div>
+                <div class="flex justify-between font-semibold">
+                  <dt>{{ t('Left to pay') }}</dt><dd>{{ formatMoney(order.amountDue) }}</dd>
+                </div>
+              </template>
             </dl>
           </div>
 

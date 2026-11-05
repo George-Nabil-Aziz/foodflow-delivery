@@ -31,6 +31,11 @@ const schema = z
     ETA_DEFAULT_TRAVEL_MINUTES: z.coerce.number().int().positive().max(180).default(20),
     ETA_MEASURED_MIN_ORDERS: z.coerce.number().int().positive().default(10),
     ETA_MEASURED_WINDOW_DAYS: z.coerce.number().int().positive().max(365).default(30),
+    // Loyalty points (spec-24): one point per this many EGP of food (after
+    // discounts) on a delivered order; this many points buy this much credit.
+    LOYALTY_EGP_PER_POINT: z.coerce.number().int().positive().default(10),
+    LOYALTY_REDEEM_POINTS: z.coerce.number().int().positive().default(100),
+    LOYALTY_REDEEM_VALUE: z.string().regex(/^\d+(\.\d{1,2})?$/).default('10.00'),
     // Card payments (spec-11). With no keys the deterministic `fake` provider
     // is used, which production never accepts as a way to take payment.
     PAYMENT_PROVIDER: z.enum(['moyasar', 'fake']).optional(),
@@ -145,6 +150,11 @@ export function parseConfig(env = process.env) {
       defaultTravelMinutes: v.ETA_DEFAULT_TRAVEL_MINUTES,
       measuredMinOrders: v.ETA_MEASURED_MIN_ORDERS,
       measuredWindowDays: v.ETA_MEASURED_WINDOW_DAYS,
+    }),
+    loyalty: Object.freeze({
+      egpPerPoint: v.LOYALTY_EGP_PER_POINT,
+      redeemPoints: v.LOYALTY_REDEEM_POINTS,
+      redeemValue: Number(v.LOYALTY_REDEEM_VALUE).toFixed(2),
     }),
     payments: Object.freeze({
       provider: paymentProvider,

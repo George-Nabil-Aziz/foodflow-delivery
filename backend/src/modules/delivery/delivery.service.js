@@ -10,6 +10,7 @@ import {
 import { toLimitOffset, paginationMeta } from '../../shared/http/pagination.js';
 import { maskPhone, firstName, displayName } from '../../shared/mask.js';
 import { logger } from '../../shared/logger.js';
+import { money } from '../../shared/money.js';
 import { notify } from '../../shared/notifications.js';
 import * as repo from './delivery.repository.js';
 import * as restaurants from '../restaurants/index.js';
@@ -241,6 +242,8 @@ export async function getDelivery(driverUserId, orderId) {
     orderNumber: row.order_number,
     status: row.status,
     totalAmount: row.total_amount,
+    // What the driver collects: the total minus what the wallet paid (spec-24).
+    amountDue: money.subtract(row.total_amount, row.wallet_amount ?? money.ZERO),
     paymentMethod: row.payment_method,
     customerNote: row.customer_note,
     pickup: {
