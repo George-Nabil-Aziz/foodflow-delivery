@@ -9,6 +9,12 @@ import { ConflictError } from '../../shared/errors/AppError.js';
  * index, so there is no second path.
  */
 export const TRANSITIONS = Object.freeze({
+  // Scheduled orders (spec-23): only the release job moves one on, and until
+  // then the customer may cancel freely. The restaurant has not seen it.
+  SCHEDULED: {
+    PENDING: ['SYSTEM'],
+    CANCELLED: ['CUSTOMER', 'ADMIN', 'SYSTEM'],
+  },
   PENDING: {
     CONFIRMED: ['RESTAURANT'],
     CANCELLED: ['CUSTOMER', 'RESTAURANT', 'ADMIN', 'SYSTEM'],
@@ -118,6 +124,8 @@ export function assertTransition(from, to, { actorRole, reason } = {}) {
 
 /** Timestamp column stamped when an order reaches each status. */
 export const STATUS_TIMESTAMP_COLUMN = Object.freeze({
+  // Only a scheduled order ever moves INTO PENDING: when it was released.
+  PENDING: 'released_at',
   CONFIRMED: 'confirmed_at',
   PREPARING: 'preparing_at',
   READY_FOR_PICKUP: 'ready_at',

@@ -97,6 +97,7 @@ const fields = computed(() => {
     { label: t('Total'), value: formatMoney(o.totalAmount) },
     ...(o.customerNote ? [{ label: t('Customer note'), value: o.customerNote }] : []),
     { label: t('Placed'), value: formatDateTime(o.placedAt) },
+    ...(o.scheduledFor ? [{ label: t('Scheduled for'), value: formatDateTime(o.scheduledFor) }] : []),
     ...(o.eta ? [{
       label: t('Estimated delivery'),
       value: `${formatTime(o.eta.earliest)}–${formatTime(o.eta.latest)}${o.eta.rough ? ` ${t('(rough estimate)')}` : ''}`,

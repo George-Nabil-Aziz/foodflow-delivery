@@ -43,6 +43,7 @@ export const favouriteApi = {
 
 export const cartApi = {
   get: () => http.get('/cart'),
+  slots: () => http.get('/cart/slots'),
   addItem: (body, { replace = false } = {}) =>
     http.post(`/cart/items${replace ? '?replace=true' : ''}`, body),
   updateQuantity: (itemId, quantity) => http.patch(`/cart/items/${itemId}`, { quantity }),

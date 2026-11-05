@@ -37,6 +37,7 @@ import { notify } from '../../shared/notifications.js';
 import { haversineKm } from '../../shared/geo.js';
 import { publishAfterCommit, EVENT_TYPES } from '../../shared/events/index.js';
 import { choosePreparationMinutes, estimateDelivery, ETA_RECOMPUTE_STATUSES } from './deliveryEta.js';
+import { slotProblems, releaseAt } from './scheduling.js';
 
 /**
  * Live-update push for an order row (spec-14). Queued on the transaction, so
@@ -130,7 +131,7 @@ const promotionOf = (orderId) => promotions.getOrderPromotion(orderId);
  * Note what the input does NOT contain: prices. The client sends an address and
  * a note; every monetary figure is computed here (BR-O5).
  */
-export async function checkout(customerUserId, { addressId, customerNote, paymentMethod }) {
+export async function checkout(customerUserId, { addressId, customerNote, paymentMethod, scheduledFor }) {
   const isCard = paymentMethod === 'CARD';
   if (isCard) payments.assertCardEnabled();
 
@@ -143,7 +144,17 @@ export async function checkout(customerUserId, { addressId, customerNote, paymen
 
     // Re-validate the restaurant and every line against live data. The cart may
     // have been built minutes ago; the world moves underneath it.
-    const restaurant = await restaurants.assertOrderable(activeCart.restaurantId, trx);
+    // A scheduled order needs a restaurant that takes orders, not one that is
+    // open now: its slot is checked against that day's hours (spec-23).
+    let restaurant;
+    let schedule = null;
+    if (scheduledFor) {
+      const { restaurant: r, hours } = await restaurants.assertSchedulable(activeCart.restaurantId, trx);
+      restaurant = r;
+      schedule = { scheduledFor, hours };
+    } else {
+      restaurant = await restaurants.assertOrderable(activeCart.restaurantId, trx);
+    }
 
     const liveItems = await cart.revalidateLines(activeCart, trx);
     const issues = liveItems.filter((l) => l.issues.length > 0);
@@ -164,7 +175,7 @@ export async function checkout(customerUserId, { addressId, customerNote, paymen
           foodItemId: l.foodItemId, name: l.name, description: l.description,
           basePrice: l.basePrice, quantity: l.quantity, notes: l.notes, optionIds: l.optionIds,
         })),
-        discountCode: activeCart.discountCode },
+        discountCode: activeCart.discountCode, schedule },
       { id: customerUserId, role: 'CUSTOMER' },
       trx,
     );
@@ -187,7 +198,9 @@ export async function checkout(customerUserId, { addressId, customerNote, paymen
 
   // A card order is not announced to the restaurant until it is paid; the
   // payment listener below does that (BR-P4).
-  if (!isCard) await notifyNewOrder(order);
+  // A scheduled order reaches the restaurant when it is released, not now.
+  if (order.status === 'SCHEDULED') await notifyScheduled(order);
+  else if (!isCard) await notifyNewOrder(order);
   return getCustomerOrder(customerUserId, order.id);
 }
 
@@ -294,6 +307,14 @@ export async function notifyNewOrder(order) {
   await notify({ template: 'ORDER_PLACED', payload });
 }
 
+/** A scheduled order: only the customer hears about it now (spec-23). */
+export async function notifyScheduled(order) {
+  await notify({
+    template: 'ORDER_PLACED',
+    payload: { orderId: order.id, orderNumber: order.order_number, restaurantId: order.restaurant_id, total: order.total_amount },
+  });
+}
+
 /** Customer-facing status messages, sent after the status change committed. */
 export async function notifyStatusChange(order, toStatus) {
   const template = { OUT_FOR_DELIVERY: 'ORDER_OUT_FOR_DELIVERY', CANCELLED: 'ORDER_CANCELLED' }[toStatus];
@@ -306,7 +327,7 @@ export async function notifyStatusChange(order, toStatus) {
 
 /** Prices, checks the minimum and writes the order, its lines and first event. */
 async function insertOrder(
-  { customerUserId, restaurant, lines, addressId, customerNote, paymentMethod, discountCode },
+  { customerUserId, restaurant, lines, addressId, customerNote, paymentMethod, discountCode, schedule = null },
   actor,
   trx,
 ) {
@@ -380,6 +401,30 @@ async function insertOrder(
     { restaurant_id: restaurant.id, delivery_address_snapshot: address.snapshot }, 'PLACED', trx, { restaurant },
   );
 
+  // Delivery later (spec-23): the slot is checked here, after the zone and the
+  // prices, and the order waits as SCHEDULED until the release job.
+  let scheduled = {};
+  if (schedule) {
+    const slot = new Date(schedule.scheduledFor);
+    const problems = slotProblems(slot, {
+      hoursRows: schedule.hours, preparationMinutes: restaurant.avg_preparation_minutes,
+    });
+    if (problems.length) {
+      throw new ValidationError('SLOT_UNAVAILABLE', {
+        details: [{ field: 'scheduledFor', issue: `This delivery time cannot be chosen (${problems.join(', ')}).`, codes: problems }],
+      });
+    }
+    // The lead time is today's estimate from acceptance to the door.
+    const lead = Math.round((eta.estimated_delivery_at.getTime() - Date.now()) / 60_000);
+    scheduled = {
+      status: 'SCHEDULED',
+      scheduled_for: slot,
+      release_at: releaseAt(slot, lead, schedule.hours),
+      estimated_delivery_at: slot,
+      eta_is_rough: false,
+    };
+  }
+
   const created = await repo.insertOrderWithUniqueNumber(
     {
       ...eta,
@@ -393,6 +438,7 @@ async function insertOrder(
       restaurant_name_snapshot: restaurant.name,
       status: 'PENDING',
       dispatch_state: 'NOT_REQUIRED',
+      ...scheduled,
       subtotal: totals.subtotal,
       delivery_fee: totals.deliveryFee,
       discount_amount: totals.discountAmount,
@@ -444,13 +490,16 @@ async function insertOrder(
   }
 
   await repo.appendEvent(
-    { orderId: created.id, from: null, to: 'PENDING', actorUserId: actor.id, actorRole: actor.role },
+    { orderId: created.id, from: null, to: created.status, actorUserId: actor.id, actorRole: actor.role },
     trx,
   );
 
   // Checkout and admin placement both come through here, so one hook covers both.
   // A card order is hidden until paid; `payments.onPaid` announces it then.
-  if (created.payment_method !== 'CARD') publishOrderEvent(trx, created, EVENT_TYPES.ORDER_CREATED);
+  // A scheduled one waits for its release (spec-23).
+  if (created.payment_method !== 'CARD' && created.status !== 'SCHEDULED') {
+    publishOrderEvent(trx, created, EVENT_TYPES.ORDER_CREATED);
+  }
   return created;
 }
 
@@ -483,6 +532,8 @@ async function transitionInTransaction(orderId, toStatus, actor, { reason, note,
   // Ownership is checked before legality, so a cross-tenant probe gets 404
   // rather than a 409 that would confirm the order exists (ADR-010).
   assertActorOwnsOrder(order, actor, scope);
+  // Not yet released, so the restaurant does not know it exists (spec-23 BR-SO5).
+  if (actor.role === 'RESTAURANT' && order.status === 'SCHEDULED') throw new NotFoundError('RESOURCE_NOT_FOUND');
   // An unpaid card order does not exist as far as the restaurant is concerned (BR-P4).
   if (
     actor.role === 'RESTAURANT' && order.payment_method === 'CARD'
@@ -816,4 +867,41 @@ export async function reorder(customerUserId, orderId, { replace = false } = {})
       })),
     }, { replace }, trx);
   });
+}
+
+/* ------------------------------------------------------- scheduled orders */
+
+/**
+ * Hands a scheduled order to the restaurant (spec-23): SCHEDULED -> PENDING by
+ * SYSTEM, then the same announcement a new order gets. A restaurant that can
+ * no longer take it at that moment (suspended, not accepting, closed) means
+ * the order is cancelled and a card payment refunded, rather than left to time
+ * out unseen. Returns true when it was released.
+ */
+export async function releaseScheduled(orderId) {
+  const order = await repo.findById(orderId);
+  if (!order || order.status !== 'SCHEDULED') return false;
+  const restaurant = await restaurants.getRestaurantById(order.restaurant_id);
+  const orderability = await restaurants.orderabilityFor(restaurant);
+  if (!orderability.isOrderable) {
+    await systemCancelStale(orderId, {
+      reason: 'RESTAURANT_CLOSED',
+      note: 'Automatically cancelled: the restaurant could not take the order at its scheduled time.',
+    });
+    return false;
+  }
+  let released;
+  try {
+    released = await transition(orderId, 'PENDING', { id: null, role: 'SYSTEM' });
+  } catch (err) {
+    if (err instanceof ConflictError) return false; // Cancelled in the meantime.
+    throw err;
+  }
+  // The restaurant could not see it until now: tell its screen and its owner.
+  publishOrderEvent(null, released, EVENT_TYPES.ORDER_CREATED);
+  await notify({
+    template: 'NEW_ORDER',
+    payload: { orderId: released.id, orderNumber: released.order_number, restaurantId: released.restaurant_id, total: released.total_amount },
+  });
+  return true;
 }

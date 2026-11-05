@@ -10,6 +10,8 @@ export const DRIVER_AVAILABILITY = ['OFFLINE', 'AVAILABLE', 'ON_DELIVERY'];
 export const VEHICLE_TYPES = ['BICYCLE', 'MOTORCYCLE', 'CAR'];
 export const CART_STATUSES = ['ACTIVE', 'CONVERTED', 'ABANDONED'];
 export const ORDER_STATUSES = [
+  // Placed for later; released to the restaurant by a job (spec-23).
+  'SCHEDULED',
   'PENDING',
   'CONFIRMED',
   'PREPARING',

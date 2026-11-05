@@ -14,6 +14,10 @@ import { ORDER_STATUSES, ACTOR_TYPES } from '../../src/shared/constants.js';
  * before any behavioural test has to catch it.
  */
 const SPEC_TABLE = {
+  SCHEDULED: {
+    PENDING: ['SYSTEM'],
+    CANCELLED: ['CUSTOMER', 'ADMIN', 'SYSTEM'],
+  },
   PENDING: {
     CONFIRMED: ['RESTAURANT'],
     CANCELLED: ['CUSTOMER', 'RESTAURANT', 'ADMIN', 'SYSTEM'],
@@ -52,16 +56,16 @@ describe('TC-197: the implementation table matches the SDD', () => {
     }
   });
 
-  it('declares exactly 10 legal edges', () => {
+  it('declares exactly 12 legal edges', () => {
     const edgeCount = Object.values(TRANSITIONS).reduce(
       (n, edges) => n + Object.keys(edges).length,
       0,
     );
-    expect(edgeCount).toBe(10);
+    expect(edgeCount).toBe(12);
   });
 });
 
-describe('TC-198: all 245 status x status x role combinations', () => {
+describe('TC-198: all 320 status x status x role combinations', () => {
   const combinations = [];
   for (const from of ORDER_STATUSES) {
     for (const to of ORDER_STATUSES) {
@@ -71,8 +75,8 @@ describe('TC-198: all 245 status x status x role combinations', () => {
     }
   }
 
-  it('covers 7 x 7 x 5 = 245 combinations', () => {
-    expect(combinations).toHaveLength(245);
+  it('covers 8 x 8 x 5 = 320 combinations', () => {
+    expect(combinations).toHaveLength(320);
   });
 
   it.each(combinations)('%s -> %s as %s matches the spec table', (from, to, actor) => {
@@ -90,10 +94,10 @@ describe('TC-198: all 245 status x status x role combinations', () => {
     }
   });
 
-  it("permits exactly 16 actor-qualified transitions and refuses 229", () => {
+  it("permits exactly 20 actor-qualified transitions and refuses 300", () => {
     const permitted = combinations.filter(([f, t, a]) => canTransition(f, t, a));
-    expect(permitted).toHaveLength(16);
-    expect(combinations.length - permitted.length).toBe(229);
+    expect(permitted).toHaveLength(20);
+    expect(combinations.length - permitted.length).toBe(300);
   });
 
   it('rejects every refusal with INVALID_ORDER_TRANSITION', () => {
@@ -222,5 +226,33 @@ describe('unknown statuses', () => {
   it('refuses a status that is not in the machine', () => {
     expect(() => assertTransition('NOT_A_STATUS', 'PENDING', { actorRole: 'ADMIN' }))
       .toThrow(/Unknown order status/);
+  });
+});
+
+describe('spec-23: a scheduled order', () => {
+  it('is released only by the system', () => {
+    expect(() => assertTransition('SCHEDULED', 'PENDING', { actorRole: 'SYSTEM' })).not.toThrow();
+    for (const actor of ['CUSTOMER', 'RESTAURANT', 'DRIVER', 'ADMIN']) {
+      expect(() => assertTransition('SCHEDULED', 'PENDING', { actorRole: actor })).toThrow();
+    }
+  });
+
+  it('may be cancelled by the customer without a reason, and by an admin with one', () => {
+    expect(() => assertTransition('SCHEDULED', 'CANCELLED', { actorRole: 'CUSTOMER' })).not.toThrow();
+    expect(() => assertTransition('SCHEDULED', 'CANCELLED', { actorRole: 'ADMIN' })).toThrow(/reason is required/i);
+    expect(() => assertTransition('SCHEDULED', 'CANCELLED', { actorRole: 'ADMIN', reason: 'ADMIN_INTERVENTION' })).not.toThrow();
+  });
+
+  it('is invisible to the restaurant: it cannot accept or cancel it', () => {
+    expect(() => assertTransition('SCHEDULED', 'CONFIRMED', { actorRole: 'RESTAURANT' })).toThrow();
+    expect(() => assertTransition('SCHEDULED', 'CANCELLED', { actorRole: 'RESTAURANT', reason: 'OUT_OF_STOCK' })).toThrow();
+  });
+
+  it('cannot skip PENDING', () => {
+    for (const to of ['CONFIRMED', 'PREPARING', 'READY_FOR_PICKUP', 'OUT_FOR_DELIVERY', 'DELIVERED']) {
+      for (const actor of ACTOR_TYPES) {
+        expect(() => assertTransition('SCHEDULED', to, { actorRole: actor })).toThrow();
+      }
+    }
   });
 });

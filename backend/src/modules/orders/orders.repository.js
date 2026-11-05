@@ -2,7 +2,7 @@ import { knex } from '../../shared/db/knex.js';
 
 const db = (trx) => trx ?? knex;
 
-const ACTIVE_STATUSES = ['PENDING', 'CONFIRMED', 'PREPARING', 'READY_FOR_PICKUP', 'OUT_FOR_DELIVERY'];
+const ACTIVE_STATUSES = ['SCHEDULED', 'PENDING', 'CONFIRMED', 'PREPARING', 'READY_FOR_PICKUP', 'OUT_FOR_DELIVERY'];
 const CLOSED_STATUSES = ['DELIVERED', 'CANCELLED'];
 
 export { ACTIVE_STATUSES, CLOSED_STATUSES };
@@ -10,12 +10,13 @@ export { ACTIVE_STATUSES, CLOSED_STATUSES };
 /**
  * A card order the customer has not paid yet is invisible to the restaurant
  * (BR-P4): it must not be accepted, prepared or even seen until the money is
- * taken. Cash orders are visible from the start. `alias` is the orders alias.
+ * taken. Cash orders are visible from the start. A scheduled order is
+ * invisible until it is released (spec-23 BR-SO5). `alias` is the orders alias.
  */
-const restaurantVisible = (alias) => `(${alias}.payment_method <> 'CARD' OR EXISTS (
+const restaurantVisible = (alias) => `(${alias}.status <> 'SCHEDULED' AND (${alias}.payment_method <> 'CARD' OR EXISTS (
   SELECT 1 FROM payments pv
   WHERE pv.order_id = ${alias}.id AND pv.status IN ('PAID','REFUNDING','REFUNDED','REFUND_FAILED')
-))`;
+)))`;
 
 const paymentStatusOf = (conn, alias) =>
   conn.raw(`(SELECT p.status FROM payments p WHERE p.order_id = ${alias}.id) AS payment_status`);
@@ -277,7 +278,7 @@ export async function listStuck({ unassignedMinutes, pendingMinutes, deliveringM
         AND o.confirmed_at < now() - (? || ' minutes')::interval
     UNION ALL
     SELECT o.*, 'UNANSWERED' AS stuck_reason FROM orders o
-      WHERE o.status = 'PENDING' AND o.placed_at < now() - (? || ' minutes')::interval
+      WHERE o.status = 'PENDING' AND COALESCE(o.released_at, o.placed_at) < now() - (? || ' minutes')::interval
         AND ${restaurantVisible('o')}
     UNION ALL
     SELECT o.*, 'DELIVERING_TOO_LONG' AS stuck_reason FROM orders o

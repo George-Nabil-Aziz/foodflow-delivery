@@ -314,14 +314,18 @@ Canonical rules. Each has an ID referenced by specs, stories and test names.
 
 ### 7.3 Order state machine
 
-**States:** `PENDING`, `CONFIRMED`, `PREPARING`, `READY_FOR_PICKUP`,
-`OUT_FOR_DELIVERY`, `DELIVERED`, `CANCELLED`.
+**States:** `SCHEDULED` (spec-23), `PENDING`, `CONFIRMED`, `PREPARING`,
+`READY_FOR_PICKUP`, `OUT_FOR_DELIVERY`, `DELIVERED`, `CANCELLED`.
 
 There is **no separate `REJECTED` state**. A restaurant rejection is a
 `CANCELLED` order with `cancelled_by = RESTAURANT` and a reason code. See
 [ADR-007](architecture/system-architecture.md#adr-007-single-cancelled-terminal-state).
 
 ```text
+  SCHEDULED ──release (SYSTEM, at slot − lead time)──▶ PENDING
+     │
+     └──cancel (CUSTOMER, ADMIN, SYSTEM)──▶ CANCELLED
+
   PENDING ──accept──▶ CONFIRMED ──start──▶ PREPARING ──ready──▶ READY_FOR_PICKUP
      │                    │                     │                      │
      │                    │                     │                   pick up
@@ -351,6 +355,8 @@ There is **no separate `REJECTED` state**. A restaurant rejection is a
 | T8 | `READY_FOR_PICKUP` | `CANCELLED` | ADMIN | Exceptional; reason mandatory |
 | T9 | `OUT_FOR_DELIVERY` | `DELIVERED` | DRIVER (accepted assignee) | Sets `delivered_at`; driver → `AVAILABLE` |
 | T10 | `OUT_FOR_DELIVERY` | `CANCELLED` | ADMIN | Exceptional (accident, undeliverable); reason mandatory; driver → `AVAILABLE` |
+| T11 | `SCHEDULED` | `PENDING` | SYSTEM | The release job, at `release_at`; a card order only once paid; stamps `released_at`, from which the accept timeout counts (spec-23) |
+| T12 | `SCHEDULED` | `CANCELLED` | CUSTOMER (owner), ADMIN, SYSTEM | Customer cancels freely before release; admin with a reason; SYSTEM on payment timeout or when the restaurant cannot take it at release (spec-23) |
 
 **Every transition not in this table is invalid** and returns
 `409 INVALID_ORDER_TRANSITION`. Explicitly invalid and individually tested:
@@ -362,7 +368,7 @@ were not assigned.
 
 **Answers to the lifecycle questions:**
 
-- **When can a customer cancel?** Only at `PENDING` or `CONFIRMED` (T2, T4). From `PREPARING` onward, ingredients are committed.
+- **When can a customer cancel?** Only at `SCHEDULED`, `PENDING` or `CONFIRMED` (T12, T2, T4). From `PREPARING` onward, ingredients are committed.
 - **When can a restaurant reject?** At `PENDING` (T2, "reject") and at `CONFIRMED`/`PREPARING` (T4, T6, "cancel with reason"). Rejection always requires a reason code.
 - **When can a driver update status?** Only at T7 and T9, only on an order with their own `ACCEPTED` assignment, and only in that order.
 - **What if no driver is available?** Nothing destructive happens. The order keeps its status, `dispatch_state` becomes `UNASSIGNED`, dispatch retries every 60 s, and after 15 min the order appears in the admin "unassigned backlog" panel. The customer sees "finding a driver". (FR-7.4)

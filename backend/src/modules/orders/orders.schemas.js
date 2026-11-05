@@ -11,6 +11,9 @@ export const checkoutSchema = z.object({
   addressId: uuid,
   customerNote: optionalTrimmed(500),
   paymentMethod: z.enum(PAYMENT_METHODS).default('CASH_ON_DELIVERY'),
+  // Deliver later (spec-23): an ISO time on a 15-minute mark; the server
+  // checks the window and the restaurant's hours.
+  scheduledFor: z.coerce.date().optional().nullable(),
 });
 
 /** The gateway payment id the browser got back after paying. Only a pointer: the gateway is asked. */

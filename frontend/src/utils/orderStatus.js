@@ -7,6 +7,7 @@ export const ORDER_FLOW = [
 ];
 
 export const STATUS_LABEL = {
+  SCHEDULED: 'Scheduled',
   PENDING: 'Waiting for the restaurant',
   CONFIRMED: 'Confirmed',
   PREPARING: 'Being prepared',
@@ -17,6 +18,7 @@ export const STATUS_LABEL = {
 };
 
 export const STATUS_CLASS = {
+  SCHEDULED: 'bg-teal-100 text-teal-900 border-teal-300',
   PENDING: 'bg-amber-100 text-amber-900 border-amber-300',
   CONFIRMED: 'bg-sky-100 text-sky-900 border-sky-300',
   PREPARING: 'bg-indigo-100 text-indigo-900 border-indigo-300',
@@ -47,9 +49,10 @@ export const PAYMENT_STATUS_CLASS = {
 
 export const isTerminal = (status) => status === 'DELIVERED' || status === 'CANCELLED';
 
-/** Customers may cancel only while PENDING or CONFIRMED (FR-6.6). The server
- *  refuses anything else regardless; this only keeps the UI honest. */
-export const canCustomerCancel = (status) => status === 'PENDING' || status === 'CONFIRMED';
+/** Customers may cancel only while SCHEDULED, PENDING or CONFIRMED (FR-6.6,
+ *  spec-23). The server refuses anything else regardless; this only keeps the
+ *  UI honest. */
+export const canCustomerCancel = (status) => ['SCHEDULED', 'PENDING', 'CONFIRMED'].includes(status);
 
 /**
  * Actions a restaurant may take from a given status. Mirrors the transition

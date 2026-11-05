@@ -45,12 +45,13 @@ the first event differs.
 | FR-6.3 | Status changes are legal only per the §7.3 table |
 | FR-6.4 | Every transition writes an `order_status_events` row naming the actor |
 | FR-6.5 | Each role sees exactly its own orders through its own endpoints |
-| FR-6.6 | Customers cancel only from `PENDING` or `CONFIRMED` |
+| FR-6.6 | Customers cancel only from `SCHEDULED`, `PENDING` or `CONFIRMED` |
 | FR-6.7 | `DELIVERED` = completed; `DELIVERED`/`CANCELLED` = closed |
 | FR-6.8 | Checkout is one atomic transaction |
 | FR-6.9 | Concurrent transitions are serialized; the loser gets 409 |
 | FR-6.10 | `GET /api/orders/:id/status` provides a small polling payload |
-| FR-6.11 | A `PENDING` order unanswered for `ORDER_ACCEPT_TIMEOUT_MINUTES` is cancelled by `SYSTEM` |
+| FR-6.11 | A `PENDING` order unanswered for `ORDER_ACCEPT_TIMEOUT_MINUTES` is cancelled by `SYSTEM`; for a released scheduled order the clock starts at `released_at` |
+| FR-6.12 | A checkout with `scheduledFor` creates a `SCHEDULED` order, invisible to the restaurant, released to `PENDING` by `SYSTEM` at `release_at` (T11); see [spec-23](spec-23-scheduled-orders.md) |
 
 ## Business Rules
 
@@ -88,7 +89,7 @@ The constraints that make G2 and G3 structural rather than aspirational:
 
 | Method | Route | Auth | Role | Transition |
 |--------|-------|------|------|------------|
-| POST | `/api/orders` | 🔓 | C | create → `PENDING` |
+| POST | `/api/orders` | 🔓 | C | create → `PENDING`, or `SCHEDULED` with `scheduledFor` (spec-23) |
 | GET | `/api/orders` | 🔓 | C +own | — |
 | GET | `/api/orders/:id` | 🔓 | C +own | — |
 | GET | `/api/orders/:id/status` | 🔓 | C +own | — |
@@ -254,7 +255,8 @@ Required, in particular:
 - Every illegal transition returns 409 — driven by the same table the implementation uses, so a table change breaks the test.
 - Two parallel accepts → one 200, one 409 (NFR-8).
 - A forced failure after `order_items` insert leaves no order, no items and an `ACTIVE` cart (NFR-7).
-- The timeout job cancels a stale `PENDING` order as `SYSTEM` with `ACCEPT_TIMEOUT`.
+- The timeout job cancels a stale `PENDING` order as `SYSTEM` with `ACCEPT_TIMEOUT`, counting a released scheduled order from `released_at`.
+- The state-machine test covers 8 × 8 × 5 = 320 combinations, 12 edges and 20 actor-qualified transitions, including T11 and T12 (spec-23).
 
 Frontend — the timeline renders all reached statuses with timestamps; the cancel
 button appears exactly for `PENDING`/`CONFIRMED`; `OrderActionBar` offers only

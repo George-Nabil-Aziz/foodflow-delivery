@@ -3,6 +3,8 @@ export {
   getRestaurantById,
   getByOwner,
   assertOrderable,
+  assertSchedulable,
+  getWeekHours,
   orderabilityFor,
   getPublicRestaurant,
   deliveryZoneFields,

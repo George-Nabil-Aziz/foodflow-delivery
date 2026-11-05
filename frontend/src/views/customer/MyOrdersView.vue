@@ -76,6 +76,9 @@ onMounted(() => load());
                 <p class="text-sm text-slate-600">
                   {{ order.orderNumber }} &middot; {{ t('{count} item(s)', { count: order.itemCount }) }} &middot;
                   {{ formatDateTime(order.placedAt) }}
+                  <template v-if="order.status === 'SCHEDULED'">
+                    &middot; {{ t('for {time}', { time: formatDateTime(order.scheduledFor) }) }}
+                  </template>
                 </p>
               </div>
               <div class="text-end">

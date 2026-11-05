@@ -312,6 +312,7 @@ All routes: role `CUSTOMER`, scoped to the caller's active cart.
 | Method | Route | Auth | Purpose |
 |--------|-------|------|---------|
 | GET | `/api/cart` | C | Active cart, re-validated, with computed totals |
+| GET | `/api/cart/slots` | C | Delivery slots for the cart's restaurant: 15-minute marks from 45 minutes to 7 days ahead inside its hours (spec-23); `GET /api/cart` also carries `canSchedule` |
 | POST | `/api/cart/items` | C | Add an item (`?replace=true` to switch restaurant) |
 | PATCH | `/api/cart/items/:itemId` | C +own | Set quantity 1–20 |
 | DELETE | `/api/cart/items/:itemId` | C +own | Remove a line |
@@ -475,7 +476,7 @@ checked on the subtotal before the discount.
 
 **Errors:** 422 `CARD_PAYMENTS_UNAVAILABLE` · 422 `UNPROCESSABLE` (card chosen for a zero total) · 422 `CART_EMPTY` · 422 `CART_HAS_ISSUES` (with the offending lines in
 `details`) · 422 `BELOW_MINIMUM_ORDER` (with `required` and `actual`) · 422
-`OUTSIDE_DELIVERY_ZONE` (the address is farther than the restaurant's radius; `details[0]` carries `distanceKm` and `radiusKm`; spec-18) · 422
+`OUTSIDE_DELIVERY_ZONE` (the address is farther than the restaurant's radius; `details[0]` carries `distanceKm` and `radiusKm`; spec-18) · 422 `SLOT_UNAVAILABLE` (an optional `scheduledFor` that is off the 15-minute steps, under 45 minutes or over 7 days ahead, or outside the restaurant's hours; the order is otherwise created `SCHEDULED`; spec-23) · 422
 `RESTAURANT_UNAVAILABLE` (closed between cart and checkout) · 422
 `DISCOUNT_CODE_INVALID` / `_EXPIRED` / `_NOT_APPLICABLE` / `_LIMIT_REACHED` (the
 code on the cart stopped qualifying; no order is created and the cart stays

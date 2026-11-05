@@ -10,6 +10,8 @@ import AppSpinner from '../../components/shared/AppSpinner.vue';
 import AppButton from '../../components/shared/AppButton.vue';
 import LineOptions from '../../components/shared/LineOptions.vue';
 import DiscountCodeField from '../../components/customer/DiscountCodeField.vue';
+import DeliveryTimePicker from '../../components/customer/DeliveryTimePicker.vue';
+import { formatDateTime } from '../../utils/datetime.js';
 import { discountErrorText, discountLineLabel, isPositiveAmount } from '../../utils/discount.js';
 import EmptyState from '../../components/shared/EmptyState.vue';
 import { t } from '../../i18n/index.js';
@@ -26,6 +28,8 @@ const placing = ref(false);
 const checkoutError = ref(null);
 const paymentMethod = ref('CASH_ON_DELIVERY');
 const cardEnabled = ref(false);
+// null = as soon as possible; an ISO slot = deliver later (spec-23).
+const scheduledFor = ref(null);
 
 onMounted(async () => {
   try {
@@ -43,7 +47,8 @@ onMounted(async () => {
   }
 });
 
-const canPlace = computed(() => cart.canCheckout && Boolean(selectedAddressId.value) && !placing.value);
+const canPlace = computed(() => Boolean(selectedAddressId.value) && !placing.value
+  && (scheduledFor.value ? cart.cart?.canSchedule === true : cart.canCheckout));
 
 /** Maps each documented checkout failure to a specific, actionable message. */
 function messageFor(err) {
@@ -71,6 +76,8 @@ function messageFor(err) {
     }
     case 'RESTAURANT_UNAVAILABLE':
       return t('This restaurant stopped accepting orders. Your cart has been kept.');
+    case 'SLOT_UNAVAILABLE':
+      return t('That delivery time is no longer available. Choose another time.');
     case 'CARD_PAYMENTS_UNAVAILABLE':
       return t('Card payments are not available right now. Choose cash on delivery.');
     case 'RESOURCE_NOT_FOUND':
@@ -95,11 +102,14 @@ async function placeOrder() {
       addressId: selectedAddressId.value,
       customerNote: customerNote.value || undefined,
       paymentMethod: paymentMethod.value,
+      ...(scheduledFor.value ? { scheduledFor: scheduledFor.value } : {}),
     });
     cart.reset();
     await cart.load().catch(() => {});
     const isCard = data.paymentMethod === 'CARD';
-    ui.toastSuccess(isCard
+    if (data.status === 'SCHEDULED' && !isCard) {
+      ui.toastSuccess(t('Order {number} scheduled for {time}', { number: data.orderNumber, time: formatDateTime(data.scheduledFor) }));
+    } else ui.toastSuccess(isCard
       ? t('Order {number} created. Complete the payment to send it to the restaurant.', { number: data.orderNumber })
       : t('Order {number} placed', { number: data.orderNumber }));
     // A card order goes straight to its page, where the payment form waits.
@@ -154,6 +164,12 @@ async function placeOrder() {
               </label>
             </li>
           </ul>
+        </div>
+
+        <div class="card p-4">
+          <h2 class="font-semibold text-slate-900">{{ t('Delivery time') }}</h2>
+          <DeliveryTimePicker v-model="scheduledFor" class="mt-3" :can-now="cart.canCheckout"
+                              :can-schedule="cart.cart?.canSchedule === true" />
         </div>
 
         <div class="card p-4">

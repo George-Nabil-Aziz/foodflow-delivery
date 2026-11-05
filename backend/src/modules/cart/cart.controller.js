@@ -1,6 +1,10 @@
 import { ok } from '../../shared/http/envelope.js';
 import * as service from './cart.service.js';
 
+export async function getSlots(req, res) {
+  res.json(ok(await service.getSlots(req.user.id), { requestId: req.id }));
+}
+
 export async function getCart(req, res) {
   res.json(ok(await service.getCart(req.user.id), { requestId: req.id }));
 }

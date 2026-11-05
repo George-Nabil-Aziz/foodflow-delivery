@@ -8,10 +8,11 @@ import { unassignedEscalationJob } from './unassignedEscalation.job.js';
 import { notificationRetryJob } from './notificationRetry.job.js';
 import { paymentTimeoutJob } from './paymentTimeout.job.js';
 import { refundSweepJob } from './refundSweep.job.js';
+import { scheduledReleaseJob } from './scheduledRelease.job.js';
 
 export {
   dispatchJob, offerExpiryJob, orderTimeoutJob, unassignedEscalationJob, notificationRetryJob,
-  paymentTimeoutJob, refundSweepJob, runLocked,
+  paymentTimeoutJob, refundSweepJob, scheduledReleaseJob, runLocked,
 };
 
 const REGISTRY = [
@@ -22,6 +23,7 @@ const REGISTRY = [
   { name: 'notificationRetry', intervalMs: 30_000, fn: notificationRetryJob },
   { name: 'paymentTimeout', intervalMs: 60_000, fn: paymentTimeoutJob },
   { name: 'refundSweep', intervalMs: 60_000, fn: refundSweepJob },
+  { name: 'scheduledRelease', intervalMs: 60_000, fn: scheduledReleaseJob },
 ];
 
 let timers = [];

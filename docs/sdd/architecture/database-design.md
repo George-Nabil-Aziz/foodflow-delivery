@@ -397,6 +397,7 @@ empty cart is unbound).
 | `cancellation_note` | text, nullable | |
 | `placed_at`, `confirmed_at`, `preparing_at`, `ready_at`, `picked_up_at`, `delivered_at`, `cancelled_at` | timestamptz, nullable | The timeline the tracking UI renders |
 | `estimated_delivery_at` | timestamptz, nullable | Delivery estimate, recomputed when the order is placed and on CONFIRMED, READY_FOR_PICKUP and OUT_FOR_DELIVERY (migration 017, spec-19). Null for orders placed before it |
+| `scheduled_for`, `release_at`, `released_at` | timestamptz, nullable | Scheduled orders (migration 022, spec-23): the chosen slot, when the release job hands it to the restaurant, and when it did. `chk_orders_schedule`, `chk_orders_scheduled_status`; `idx_orders_release (release_at) WHERE status = 'SCHEDULED'`. Status `SCHEDULED` added to `order_status` by migration 021 |
 | `eta_is_rough` | boolean, default false | The estimate used the default travel time because a coordinate was missing (spec-19 BR-ETA6) |
 
 - Checks: `chk_orders_totals (total_amount = subtotal - discount_amount + delivery_fee + tax_amount)` — arithmetic enforced by the database, so a service bug cannot persist a wrong total (tax is charged on the discounted subtotal, BR-DC6; the check restates only the sum); `chk_orders_discount (discount_amount >= 0 AND discount_amount <= subtotal)`; `chk_orders_cancel_fields (status <> 'CANCELLED' OR (cancelled_by IS NOT NULL AND cancellation_reason IS NOT NULL))` — BR-O8; `chk_orders_amounts_nonneg`.
@@ -628,6 +629,8 @@ Knex migrations, one per logical change, named
 19. `018_order_item_option_ids` (spec-21): `order_item_options.option_id` (`uuid`, nullable, FK to `item_options` `ON DELETE SET NULL`). Live driver tracking (spec-20) needs no migration
 20. `019_promotions` (spec-22): `promotions` with per-kind checks and `idx_promotions_restaurant`
 21. `020_order_promotions` (spec-22): `order_promotions` (unique per order, `funded_by`)
+22. `021_order_status_scheduled` (spec-23): `SCHEDULED` added to `order_status`, before `PENDING` (alone, because a new enum value cannot be used in its own transaction)
+23. `022_scheduled_orders` (spec-23): `orders.scheduled_for`, `release_at`, `released_at`, two checks and `idx_orders_release`
 
 Migrations never contain business logic and are never edited after being applied
 to a shared environment — corrections ship as new migrations.

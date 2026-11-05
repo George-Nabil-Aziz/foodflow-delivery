@@ -14,6 +14,8 @@ export const cartRouter = Router();
 cartRouter.use(authenticate, authorize('CUSTOMER'));
 
 cartRouter.get('/', ctrl.getCart);
+// Delivery slots for "deliver later" (spec-23).
+cartRouter.get('/slots', ctrl.getSlots);
 cartRouter.post('/items', validate({ body: addItemSchema, query: addItemQuery }), ctrl.addItem);
 cartRouter.patch('/items/:itemId', validate({ params: lineParam, body: updateQuantitySchema }), ctrl.updateQuantity);
 cartRouter.delete('/items/:itemId', validate({ params: lineParam }), ctrl.removeItem);

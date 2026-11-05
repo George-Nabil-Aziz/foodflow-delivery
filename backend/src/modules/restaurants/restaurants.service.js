@@ -47,6 +47,28 @@ export async function assertOrderable(restaurantId, trx) {
   return restaurant;
 }
 
+/**
+ * A scheduled order (spec-23) needs an ACTIVE restaurant that takes orders,
+ * but not one that is open right now: the slot's own hours are checked
+ * against the slot. Returns the restaurant and its week of hours.
+ */
+export async function assertSchedulable(restaurantId, trx) {
+  const restaurant = await repo.findById(restaurantId, trx);
+  const result = await orderabilityFor(restaurant, trx);
+  if (!restaurant || ['NOT_ACTIVE', 'NOT_ACCEPTING'].includes(result.reason)) {
+    throw new ValidationError('RESTAURANT_UNAVAILABLE', {
+      details: [{
+        field: 'restaurantId',
+        issue: `This restaurant is not accepting orders (${result.reason}).`,
+        reason: result.reason,
+      }],
+    });
+  }
+  return { restaurant, hours: await repo.findHours(restaurantId, trx) };
+}
+
+export const getWeekHours = (restaurantId, trx) => repo.findHours(restaurantId, trx);
+
 export async function getOwnerProfile(ownerUserId) {
   const restaurant = await getByOwner(ownerUserId);
   const orderability = await orderabilityFor(restaurant);

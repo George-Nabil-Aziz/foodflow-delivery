@@ -8,7 +8,9 @@ import { validateLines, collectIssues } from './cartValidator.js';
 import * as menu from '../menu/index.js';
 import * as restaurants from '../restaurants/index.js';
 import * as discounts from '../discounts/index.js';
-import { computeTotals, meetsMinimum, shortfall, bestPromotionFor } from '../orders/index.js';
+import {
+  computeTotals, meetsMinimum, shortfall, bestPromotionFor, availableSlots, SLOT_STEP_MINUTES, MIN_LEAD_MINUTES, MAX_DAYS_AHEAD,
+} from '../orders/index.js';
 import { chooseDiscount } from '../promotions/index.js';
 import * as users from '../users/index.js';
 import { CART_ITEM_MAX_QTY } from '../../shared/constants.js';
@@ -130,6 +132,11 @@ async function buildCartView(cart, trx, strict = false) {
     canCheckout:
       validated.length > 0 && issues.length === 0 && minimumMet && orderability.isOrderable
       && !discountIssue,
+    // Deliver later (spec-23) needs everything above except being open right
+    // now: a closed restaurant can still take an order for its opening hours.
+    canSchedule:
+      validated.length > 0 && issues.length === 0 && minimumMet && !discountIssue
+      && (orderability.isOrderable || orderability.reason === 'CLOSED_NOW'),
   };
 }
 
@@ -175,6 +182,7 @@ function emptyCartView() {
     meetsMinimum: false,
     minimumShortfall: money.ZERO,
     canCheckout: false,
+    canSchedule: false,
   };
 }
 
@@ -353,6 +361,25 @@ export function assertQuantityInRange(quantity) {
       details: [{ field: 'quantity', issue: 'must be an integer between 1 and 20' }],
     });
   }
+}
+
+/**
+ * Delivery slots for the cart's restaurant (spec-23): every 15-minute mark
+ * from 45 minutes to 7 days ahead that falls inside its opening hours. An
+ * empty cart has no restaurant and so no slots.
+ */
+export async function getSlots(customerUserId) {
+  const cart = await repo.findActiveCart(customerUserId);
+  const meta = { stepMinutes: SLOT_STEP_MINUTES, minLeadMinutes: MIN_LEAD_MINUTES, maxDaysAhead: MAX_DAYS_AHEAD };
+  if (!cart?.restaurant_id) return { restaurantId: null, slots: [], ...meta };
+  const restaurant = await restaurants.getRestaurantById(cart.restaurant_id);
+  if (!restaurant) return { restaurantId: null, slots: [], ...meta };
+  const hoursRows = await restaurants.getWeekHours(restaurant.id);
+  return {
+    restaurantId: restaurant.id,
+    slots: availableSlots({ hoursRows, preparationMinutes: restaurant.avg_preparation_minutes }),
+    ...meta,
+  };
 }
 
 /* ----------------------------------------------------------------- reorder */

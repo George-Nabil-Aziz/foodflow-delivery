@@ -185,6 +185,14 @@ async function submitReview() {
               <span v-if="order.cancellationNote" class="block text-slate-600">{{ order.cancellationNote }}</span>
             </p>
 
+            <!-- Placed for later (spec-23): the restaurant gets it ahead of the slot. -->
+            <p v-if="displayStatus === 'SCHEDULED'" data-testid="scheduled-banner"
+               class="mt-3 rounded-lg border border-teal-300 bg-teal-50 px-3 py-2 text-sm text-teal-900" role="status">
+              {{ t('Scheduled for {time}. The restaurant receives it shortly before, and you can cancel until then.', {
+                time: formatDateTime(order.scheduledFor),
+              }) }}
+            </p>
+
             <!-- No driver yet is a state, not an error. -->
             <p v-if="showFindingDriver"
                class="mt-3 rounded-lg border border-sky-300 bg-sky-50 px-3 py-2 text-sm text-sky-900"
