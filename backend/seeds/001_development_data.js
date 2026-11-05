@@ -5,6 +5,7 @@ import {
   makeRng, YEAR_START, DAY, between, addMinutes, ymd, DISTRICTS, STREETS, CANCELLATIONS,
   COMMENTS, HIDDEN_REVIEWS, ratingsFor, moodFor,
 } from './data/history.js';
+import { seedRoadmap } from './data/roadmap.js';
 
 /**
  * Development seed.
@@ -31,6 +32,11 @@ const SEED_DISTRICTS = [
 ];
 
 export async function seed(knex) {
+  // The wallet and points ledgers are append-only: a trigger refuses DELETE,
+  // and the UPDATE that ON DELETE SET NULL would make. TRUNCATE fires no row
+  // trigger, so they and the rows of specs 22-25 go first, in one statement.
+  await knex.raw(`TRUNCATE wallet_entries, loyalty_entries, wallets, complaint_items, complaints,
+    order_promotions, promotions`);
   // Order matters: children before parents.
   await knex('discount_codes').del();
   await knex('order_status_events').del();
@@ -433,7 +439,8 @@ export async function seed(knex) {
     );
 
     await knex('order_status_events').insert({
-      order_id: order.id, from_status: null, to_status: 'PENDING',
+      // A scheduled order starts life SCHEDULED, every other one PENDING.
+      order_id: order.id, from_status: null, to_status: status === 'SCHEDULED' ? 'SCHEDULED' : 'PENDING',
       actor_user_id: byEmail['sara.idris@gmail.com'].id, actor_role: 'CUSTOMER',
     });
     return order;
@@ -783,6 +790,12 @@ export async function seed(knex) {
       ends_at: new Date(Date.now() - 7 * 24 * 3600 * 1000), created_by: createdBy },
   ]);
 
+  /* --------------------------------------------- specs 19-26 demo data */
+
+  const roadmap = await seedRoadmap(knex, {
+    byEmail, bySlug, item, makeOrder, delivered, deliveredUnreviewed, deliveredHistory,
+  });
+
   // eslint-disable-next-line no-console
   console.log(`Seed complete.
   Admin:      ${config.seed.adminEmail} / ${config.seed.adminPassword}
@@ -792,5 +805,8 @@ export async function seed(knex) {
   (development credentials only - see backend/.env.example)
   Restaurants: ${restaurantSeeds.length + showcase.length} (${showcase.length} showcase)
   Orders seeded: ${counter} (including delivered ${delivered.order_number} and unreviewed ${deliveredUnreviewed.order_number})
-  History:    ${insertedHistory.length} past orders (${deliveredHistory.length} delivered), ${reviewRows.length + 1} reviews in all`);
+  History:    ${insertedHistory.length} past orders (${deliveredHistory.length} delivered), ${reviewRows.length + 1} reviews in all
+  On the way: ${roadmap.onTheWay} (Karim on the map); scheduled for tomorrow: ${roadmap.scheduled}
+  Promotions: ${roadmap.promotions} (${roadmap.promotedOrders} past orders priced with one); complaints: ${roadmap.complaints}
+  Wallets:    ${roadmap.wallets} with points or credit; Sara holds ${roadmap.saraBalance} EGP`);
 }
