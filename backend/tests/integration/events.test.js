@@ -150,7 +150,8 @@ describe('event delivery and scoping', () => {
     await transition(order.id, 'CONFIRMED', { id: owner.id, role: 'RESTAURANT' }, { scope: { restaurantId: order.restaurant_id } });
     await tick();
     const [event] = eventsOf(mine, 'order.status');
-    expect(Object.keys(event).sort()).toEqual(['at', 'orderId', 'status', 'type']);
+    // The delivery estimate is a time, not personal data (spec-19 FR-19.7).
+    expect(Object.keys(event).sort()).toEqual(['at', 'estimatedDeliveryAt', 'orderId', 'status', 'type']);
   });
 
   it('tells a restaurant about a newly created order', async () => {

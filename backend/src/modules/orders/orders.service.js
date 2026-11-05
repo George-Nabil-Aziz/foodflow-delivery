@@ -30,8 +30,11 @@ import * as users from '../users/index.js';
 import * as delivery from '../delivery/index.js';
 import * as payments from '../payments/index.js';
 import * as discounts from '../discounts/index.js';
+import * as analytics from '../analytics/index.js';
 import { notify } from '../../shared/notifications.js';
+import { haversineKm } from '../../shared/geo.js';
 import { publishAfterCommit, EVENT_TYPES } from '../../shared/events/index.js';
+import { choosePreparationMinutes, estimateDelivery, ETA_RECOMPUTE_STATUSES } from './deliveryEta.js';
 
 /**
  * Live-update push for an order row (spec-14). Queued on the transaction, so
@@ -46,8 +49,50 @@ export function publishOrderEvent(trx, order, type = EVENT_TYPES.ORDER_STATUS) {
       userIds: [order.customer_user_id, order.driver_user_id].filter(Boolean),
       restaurantIds: [order.restaurant_id],
     },
-    data: { orderId: order.id, status: order.status },
+    data: { orderId: order.id, status: order.status, estimatedDeliveryAt: order.estimated_delivery_at ?? null },
   });
+}
+
+/** A driver position older than this is not trusted for the ETA (spec-19 BR-ETA3). */
+export const DRIVER_POSITION_FRESH_MS = 5 * 60_000;
+
+/**
+ * The ETA columns for an order reaching `stage` (spec-19). Preparation is the
+ * restaurant's measured average when there is enough history, else its
+ * declared one; distance is restaurant to address, or, out for delivery, the
+ * driver's fresh position to the address. Missing coordinates give a rough
+ * estimate from the default travel time rather than none.
+ */
+async function etaPatch(order, stage, trx, { restaurant, now = new Date() } = {}) {
+  const settings = config.eta;
+  const home = restaurant ?? await restaurants.getRestaurantById(order.restaurant_id, trx);
+  // A deleted restaurant has no live data to estimate from: keep what is stored.
+  if (!home) return {};
+  const address = typeof order.delivery_address_snapshot === 'string'
+    ? JSON.parse(order.delivery_address_snapshot)
+    : order.delivery_address_snapshot;
+
+  let distanceKm = restaurants.distanceToRestaurantKm(home, address);
+  if (stage === 'OUT_FOR_DELIVERY' && order.driver_user_id) {
+    const driver = await delivery.findProfile(order.driver_user_id, trx);
+    const fresh = driver?.location_updated_at
+      && now.getTime() - new Date(driver.location_updated_at).getTime() <= DRIVER_POSITION_FRESH_MS;
+    const fromDriver = fresh
+      ? haversineKm(driver.current_latitude, driver.current_longitude, address?.latitude, address?.longitude)
+      : null;
+    if (fromDriver !== null) distanceKm = fromDriver;
+  }
+
+  let preparationMinutes = 0;
+  if (stage === 'PLACED' || stage === 'CONFIRMED') {
+    const measured = await analytics.measuredPreparation(home.id, settings.measuredWindowDays, trx);
+    preparationMinutes = choosePreparationMinutes({
+      declared: home.avg_preparation_minutes, measured, minOrders: settings.measuredMinOrders,
+    }).minutes;
+  }
+
+  const eta = estimateDelivery({ stage, now, preparationMinutes, distanceKm, settings });
+  return { estimated_delivery_at: eta.estimatedAt, eta_is_rough: eta.rough };
 }
 
 /** The code printed on an order's detail views, from its redemption snapshot. */
@@ -304,8 +349,13 @@ async function insertOrder(
     : null;
   if (discount) totals = computeTotals({ ...pricing, discount });
 
+  const eta = await etaPatch(
+    { restaurant_id: restaurant.id, delivery_address_snapshot: address.snapshot }, 'PLACED', trx, { restaurant },
+  );
+
   const created = await repo.insertOrderWithUniqueNumber(
     {
+      ...eta,
       order_number: generateOrderNumber(),
       customer_user_id: customerUserId,
       restaurant_id: restaurant.id,
@@ -421,6 +471,8 @@ async function transitionInTransaction(orderId, toStatus, actor, { reason, note,
   }
   if (toStatus === 'CONFIRMED') patch.dispatch_state = 'UNASSIGNED';
   if (toStatus === 'DELIVERED') patch.dispatch_state = 'COMPLETED';
+  // Recomputed from now at each stage that changes what is left (spec-19).
+  if (ETA_RECOMPUTE_STATUSES.includes(toStatus)) Object.assign(patch, await etaPatch(order, toStatus, trx));
 
   const updated = await repo.updateOrder(orderId, patch, trx);
 

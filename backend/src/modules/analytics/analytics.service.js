@@ -115,3 +115,33 @@ export async function restaurantAnalytics(restaurantId, days) {
       prep.avg_minutes == null ? null : Math.round(Number(prep.avg_minutes) * 10) / 10,
   };
 }
+
+/**
+ * A restaurant's measured preparation time over the last `days` days, and how
+ * many orders it rests on (spec-19 BR-ETA4). Same measure as the dashboard's
+ * average: first CONFIRMED to first READY_FOR_PICKUP, from the event log.
+ * `averageMinutes` is null when nothing was measured.
+ */
+export async function measuredPreparation(restaurantId, days, trx) {
+  const [row] = await (trx ?? knex).raw(
+    `
+    SELECT AVG(EXTRACT(EPOCH FROM (ready.at - accepted.at)) / 60) AS avg_minutes, count(*) AS orders
+    FROM orders o
+    JOIN LATERAL (
+      SELECT min(created_at) AS at FROM order_status_events
+      WHERE order_id = o.id AND to_status = 'CONFIRMED'
+    ) accepted ON true
+    JOIN LATERAL (
+      SELECT min(created_at) AS at FROM order_status_events
+      WHERE order_id = o.id AND to_status = 'READY_FOR_PICKUP'
+    ) ready ON true
+    WHERE o.restaurant_id = ? AND o.placed_at >= now() - (?::int * interval '1 day')
+      AND accepted.at IS NOT NULL AND ready.at IS NOT NULL AND ready.at >= accepted.at
+    `,
+    [restaurantId, days],
+  ).then((r) => r.rows);
+  return {
+    averageMinutes: row.avg_minutes == null ? null : Number(row.avg_minutes),
+    sampleSize: Number(row.orders),
+  };
+}

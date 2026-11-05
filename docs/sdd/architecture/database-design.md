@@ -395,6 +395,8 @@ empty cart is unbound).
 | `cancellation_reason` | cancellation_reason, nullable | |
 | `cancellation_note` | text, nullable | |
 | `placed_at`, `confirmed_at`, `preparing_at`, `ready_at`, `picked_up_at`, `delivered_at`, `cancelled_at` | timestamptz, nullable | The timeline the tracking UI renders |
+| `estimated_delivery_at` | timestamptz, nullable | Delivery estimate, recomputed when the order is placed and on CONFIRMED, READY_FOR_PICKUP and OUT_FOR_DELIVERY (migration 017, spec-19). Null for orders placed before it |
+| `eta_is_rough` | boolean, default false | The estimate used the default travel time because a coordinate was missing (spec-19 BR-ETA6) |
 
 - Checks: `chk_orders_totals (total_amount = subtotal - discount_amount + delivery_fee + tax_amount)` — arithmetic enforced by the database, so a service bug cannot persist a wrong total (tax is charged on the discounted subtotal, BR-DC6; the check restates only the sum); `chk_orders_discount (discount_amount >= 0 AND discount_amount <= subtotal)`; `chk_orders_cancel_fields (status <> 'CANCELLED' OR (cancelled_by IS NOT NULL AND cancellation_reason IS NOT NULL))` — BR-O8; `chk_orders_amounts_nonneg`.
 - Indexes: `idx_orders_customer (customer_user_id, created_at DESC)`; `idx_orders_restaurant_status (restaurant_id, status, created_at DESC)`; `idx_orders_driver (driver_user_id, status)`; `idx_orders_dispatch (dispatch_state, confirmed_at) WHERE status IN ('CONFIRMED','PREPARING','READY_FOR_PICKUP')`; `idx_orders_pending_timeout (status, placed_at) WHERE status = 'PENDING'`.
@@ -600,6 +602,7 @@ Knex migrations, one per logical change, named
 15. `014_item_options` (spec-15): `item_option_groups`, `item_options`, `cart_items.line_key` (with `uq_cart_items_line` widened to include it), `cart_item_options`, `order_item_options`
 16. `015_favourites` (spec-16): `favourite_restaurants` and `favourite_items`, each with a composite primary key and a `(user_id, created_at DESC)` index. Restaurant analytics (spec-17) needs no migration.
 17. `016_delivery_zones` (spec-18): `restaurants.delivery_radius_km` (`NUMERIC(4,1)`, default 8, check 1–30)
+18. `017_delivery_eta` (spec-19): `orders.estimated_delivery_at` (`timestamptz`, nullable) and `orders.eta_is_rough` (`boolean`, default false). No index: the estimate is only read with its order
 
 Migrations never contain business logic and are never edited after being applied
 to a shared environment — corrections ship as new migrations.

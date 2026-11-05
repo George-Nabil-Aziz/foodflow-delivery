@@ -1,4 +1,5 @@
 import { maskPhone, firstName } from '../../shared/mask.js';
+import { etaWindow } from './deliveryEta.js';
 
 /**
  * Response mappers are allow-lists: they name the fields to include, never
@@ -30,6 +31,20 @@ const toEventDto = (row) => ({
   note: row.note,
 });
 
+/**
+ * The delivery estimate as people see it (spec-19): a window, never a bare
+ * minute, and only while the order is on its way to being delivered. A
+ * delivered or cancelled order has no estimate to show.
+ */
+export function toEtaDto(row) {
+  if (!row.estimated_delivery_at || ['DELIVERED', 'CANCELLED'].includes(row.status)) return null;
+  return {
+    estimatedAt: new Date(row.estimated_delivery_at).toISOString(),
+    ...etaWindow(row.estimated_delivery_at, row.eta_is_rough),
+    rough: Boolean(row.eta_is_rough),
+  };
+}
+
 const baseOrder = (row) => ({
   id: row.id,
   orderNumber: row.order_number,
@@ -54,6 +69,7 @@ const baseOrder = (row) => ({
   deliveredAt: row.delivered_at,
   cancelledAt: row.cancelled_at,
   createdAt: row.created_at,
+  eta: toEtaDto(row),
 });
 
 /** Customer view: their own order, plus the driver's name once en route. */
@@ -122,6 +138,7 @@ export function toOrderStatusDto(row, { events = [], driver = null } = {}) {
     status: row.status,
     dispatchState: row.dispatch_state,
     updatedAt: row.updated_at,
+    eta: toEtaDto(row),
     driver:
       driver && row.status === 'OUT_FOR_DELIVERY'
         ? { firstName: firstName(driver.full_name), phone: maskPhone(driver.phone) }
@@ -141,6 +158,7 @@ export function toOrderSummaryDto(row) {
     paymentStatus: row.payment_status ?? null,
     itemCount: Number(row.item_count ?? 0),
     placedAt: row.placed_at,
+    eta: toEtaDto(row),
     restaurant: { id: row.restaurant_id, name: row.restaurant_name_snapshot },
     canReview: row.status === 'DELIVERED' && !row.has_review,
   };

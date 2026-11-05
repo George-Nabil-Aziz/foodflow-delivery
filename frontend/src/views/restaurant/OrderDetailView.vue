@@ -12,6 +12,7 @@ import ErrorState from '../../components/shared/ErrorState.vue';
 import AppButton from '../../components/shared/AppButton.vue';
 import LineOptions from '../../components/shared/LineOptions.vue';
 import StatusBadge from '../../components/shared/StatusBadge.vue';
+import DeliveryEta from '../../components/shared/DeliveryEta.vue';
 import ConfirmDialog from '../../components/shared/ConfirmDialog.vue';
 
 const route = useRoute();
@@ -88,6 +89,7 @@ async function confirmReason({ reason, reasonCode }) {
         <div>
           <h1 class="text-xl font-semibold text-slate-900">{{ t('Order {number}', { number: order.orderNumber }) }}</h1>
           <p class="mt-1 text-sm text-slate-600">{{ t('Placed {date}', { date: formatDateTime(order.placedAt) }) }}</p>
+          <DeliveryEta :eta="order.eta" class="mt-1" />
         </div>
         <StatusBadge :status="order.status" />
       </div>

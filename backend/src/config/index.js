@@ -22,6 +22,15 @@ const schema = z
     ORDER_ACCEPT_TIMEOUT_MINUTES: z.coerce.number().int().positive().default(10),
     DELIVERY_OFFER_TTL_SECONDS: z.coerce.number().int().positive().default(90),
     UNASSIGNED_ESCALATION_MINUTES: z.coerce.number().int().positive().default(15),
+    // Delivery ETA (spec-19). Travel is straight-line distance at an assumed
+    // city speed; the restaurant's measured preparation time replaces its
+    // declared one once enough orders have been measured.
+    ETA_CITY_SPEED_KMH: z.coerce.number().positive().max(120).default(20),
+    ETA_PICKUP_BUFFER_MINUTES: z.coerce.number().int().min(0).max(60).default(5),
+    ETA_HANDOVER_MINUTES: z.coerce.number().int().min(0).max(30).default(3),
+    ETA_DEFAULT_TRAVEL_MINUTES: z.coerce.number().int().positive().max(180).default(20),
+    ETA_MEASURED_MIN_ORDERS: z.coerce.number().int().positive().default(10),
+    ETA_MEASURED_WINDOW_DAYS: z.coerce.number().int().positive().max(365).default(30),
     // Card payments (spec-11). With no keys the deterministic `fake` provider
     // is used, which production never accepts as a way to take payment.
     PAYMENT_PROVIDER: z.enum(['moyasar', 'fake']).optional(),
@@ -129,6 +138,14 @@ export function parseConfig(env = process.env) {
     orderAcceptTimeoutMinutes: v.ORDER_ACCEPT_TIMEOUT_MINUTES,
     deliveryOfferTtlSeconds: v.DELIVERY_OFFER_TTL_SECONDS,
     unassignedEscalationMinutes: v.UNASSIGNED_ESCALATION_MINUTES,
+    eta: Object.freeze({
+      citySpeedKmh: v.ETA_CITY_SPEED_KMH,
+      pickupBufferMinutes: v.ETA_PICKUP_BUFFER_MINUTES,
+      handoverMinutes: v.ETA_HANDOVER_MINUTES,
+      defaultTravelMinutes: v.ETA_DEFAULT_TRAVEL_MINUTES,
+      measuredMinOrders: v.ETA_MEASURED_MIN_ORDERS,
+      measuredWindowDays: v.ETA_MEASURED_WINDOW_DAYS,
+    }),
     payments: Object.freeze({
       provider: paymentProvider,
       // The fake provider confirms anything it is told to, so it may not take

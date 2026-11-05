@@ -492,7 +492,13 @@ single use before marking the payment `PAID`. Returns the order (`200`) with its
 ### `GET /api/orders/:id/status`
 
 A deliberately small payload for the 10 s poll:
-`{ status, dispatchState, updatedAt, driver: { fullName, phone } | null, timeline: [...] }`.
+`{ status, dispatchState, updatedAt, eta, driver: { fullName, phone } | null, timeline: [...] }`.
+
+**Delivery estimate (spec-19).** Every order payload (customer detail, status and list;
+restaurant detail and list; admin detail) carries `eta`:
+`{ estimatedAt, earliest, latest, rough }` while the order is active, `null` once it is
+delivered or cancelled or when it has no estimate. `earliest`–`latest` is the window to
+show (±5 min, ±10 when `rough`, on five-minute marks).
 Returning the full order on every poll would be wasteful and would leak
 churn into the client's render path.
 
@@ -755,7 +761,7 @@ and the DTOs carry no gateway-specific fields; another provider adds its own web
 ## 12. Live updates — `/api/events`
 
 Server-sent events; full design in [spec-14](../specs/spec-14-live-updates.md).
-Events carry ids and a status only; clients refetch through the endpoints above.
+Events carry ids and a status only (order events also carry `estimatedDeliveryAt`, spec-19); clients refetch through the endpoints above.
 
 | Method | Route | Auth | Purpose |
 |--------|-------|------|---------|

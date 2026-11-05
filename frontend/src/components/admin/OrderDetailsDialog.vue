@@ -3,7 +3,7 @@ import { computed, ref, watch } from 'vue';
 import { adminApi } from '../../services/api.js';
 import { useUiStore } from '../../stores/ui.store.js';
 import { formatMoney } from '../../utils/money.js';
-import { formatDateTime } from '../../utils/datetime.js';
+import { formatDateTime, formatTime } from '../../utils/datetime.js';
 import { t } from '../../i18n/index.js';
 import { capitalize, enumText } from '../../utils/labels.js';
 import { PAYMENT_STATUS_LABEL } from '../../utils/orderStatus.js';
@@ -89,6 +89,10 @@ const fields = computed(() => {
     { label: t('Total'), value: formatMoney(o.totalAmount) },
     ...(o.customerNote ? [{ label: t('Customer note'), value: o.customerNote }] : []),
     { label: t('Placed'), value: formatDateTime(o.placedAt) },
+    ...(o.eta ? [{
+      label: t('Estimated delivery'),
+      value: `${formatTime(o.eta.earliest)}–${formatTime(o.eta.latest)}${o.eta.rough ? ` ${t('(rough estimate)')}` : ''}`,
+    }] : []),
     ...(o.deliveredAt ? [{ label: t('Delivered'), value: formatDateTime(o.deliveredAt) }] : []),
     ...(o.cancelledAt ? [
       { label: t('Cancelled'), value: formatDateTime(o.cancelledAt) },
