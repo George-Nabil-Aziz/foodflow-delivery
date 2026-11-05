@@ -45,6 +45,7 @@ const NAV = {
     { to: { name: 'restaurant-menu' }, label: 'Menu items' },
     { to: { name: 'restaurant-categories' }, label: 'Categories' },
     { to: { name: 'restaurant-complaints' }, label: 'Complaints' },
+    { to: { name: 'restaurant-statement' }, label: 'Statement' },
     { to: { name: 'restaurant-promotions' }, label: 'Promotions', also: ['restaurant-promotion-new', 'restaurant-promotion-edit'] },
     { to: { name: 'restaurant-analytics' }, label: 'Analytics' },
     { to: { name: 'restaurant-profile' }, label: 'Profile', always: true },
@@ -67,6 +68,7 @@ const NAV = {
     { to: { name: 'admin-discount-codes' }, label: 'Discount codes', always: true },
     { to: { name: 'admin-promotions' }, label: 'Promotions', always: true },
     { to: { name: 'admin-complaints' }, label: 'Complaints', always: true },
+    { to: { name: 'admin-finance' }, label: 'Finance', always: true },
     { to: { name: 'admin-reviews' }, label: 'Reviews', always: true },
   ],
 };

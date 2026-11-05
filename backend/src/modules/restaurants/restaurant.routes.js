@@ -21,6 +21,8 @@ import {
 const promotionsCtrl = wrapAll(rawPromotionsCtrl);
 import { complaintsController as rawComplaintsCtrl, complaintsQuery } from '../complaints/index.js';
 const complaintsCtrl = wrapAll(rawComplaintsCtrl);
+import { reportsController as rawReportsCtrl, financeQuery, statementExportQuery } from '../reports/index.js';
+const reportsCtrl = wrapAll(rawReportsCtrl);
 import {
   updateRestaurantSchema,
   replaceHoursSchema,
@@ -159,6 +161,10 @@ restaurantRouter.use(requireApprovedRestaurant);
 
 restaurantRouter.get('/stats', ctrl.getStats);
 restaurantRouter.get('/analytics', validate({ query: analyticsQuery }), analyticsCtrl.get);
+
+// The restaurant's own financial statement (spec-26), and its CSV.
+restaurantRouter.get('/statement', validate({ query: financeQuery }), reportsCtrl.statement);
+restaurantRouter.get('/statement/export', validate({ query: statementExportQuery }), reportsCtrl.statementExport);
 
 // Complaints about this restaurant's orders (spec-25): read-only.
 restaurantRouter.get('/complaints', validate({ query: complaintsQuery }), complaintsCtrl.listForRestaurant);

@@ -55,8 +55,8 @@ docs/sdd/
 │   ├── security.md              ← threat model, auth, authorization, ADR-004/005/006/010
 │   └── testing-strategy.md      ← the pyramid, suites, E2E scenarios, gates
 │
-├── specs/    spec-01 … spec-24  ← what each area must do
-├── stories/  story-01 … story-24 ← vertical slices with acceptance criteria
+├── specs/    spec-01 … spec-26  ← what each area must do
+├── stories/  story-01 … story-26 ← vertical slices with acceptance criteria
 │
 ├── implementation-plan.md       ← six phases, TDD task breakdown
 ├── dependency-map.md            ← coverage matrix, graph, parallelization
@@ -94,6 +94,8 @@ docs/sdd/
 | 22 | [Restaurant Promotions](specs/spec-22-restaurant-promotions.md) | Owner-run automatic promotions; the better of promotion and code, never both |
 | 23 | [Scheduled Orders](specs/spec-23-scheduled-orders.md) | Deliver later: slots, the SCHEDULED status and the release job |
 | 24 | [Wallet & Loyalty Points](specs/spec-24-wallet-loyalty.md) | EGP wallet with an append-only ledger; points earned on delivery |
+| 25 | [Complaints](specs/spec-25-complaints.md) | Customer complaints, the support queue, wallet refunds, restaurant read-only view |
+| 26 | [Financial Reports](specs/spec-26-financial-reports.md) | Period reports and restaurant statements from order snapshots, with CSV |
 
 ## Stories
 
@@ -123,6 +125,8 @@ docs/sdd/
 | 22 | [Restaurant Promotions](stories/story-22-restaurant-promotions.md) | 10 | 05, 06, 12, 17 |
 | 23 | [Scheduled Orders](stories/story-23-scheduled-orders.md) | 10 | 03, 06, 07, 11, 19 |
 | 24 | [Wallet & Loyalty Points](stories/story-24-wallet-loyalty.md) | 10 | 06, 07, 10, 11 |
+| 25 | [Complaints](stories/story-25-complaints.md) | 11 | 06, 10, 13, 24 |
+| 26 | [Financial Reports](stories/story-26-financial-reports.md) | 11 | 11, 12, 22, 24, 25 |
 
 ---
 
@@ -161,8 +165,8 @@ payload rules ([ADR-011](architecture/api-design.md#adr-011-action-endpoints-for
 
 Verified before sign-off:
 
-- ✅ 24 specs, numbered `spec-01`–`spec-24`, no gaps or duplicates. Specs 11–24 were added after v1, each with its own story (story-11 – story-24).
-- ✅ Exactly 24 stories, numbered `story-01`–`story-24`, no gaps or duplicates.
+- ✅ 26 specs, numbered `spec-01`–`spec-26`, no gaps or duplicates. Specs 11–26 were added after v1, each with its own story (story-11 – story-26).
+- ✅ Exactly 26 stories, numbered `story-01`–`story-26`, no gaps or duplicates.
 - ✅ Every spec is implemented by ≥1 story; every story cites ≥1 spec ([coverage matrix](dependency-map.md#1-coverage-matrix)).
 - ✅ Every story has Gherkin acceptance criteria.
 - ✅ All 10 order transitions define actors and guards; illegal transitions are enumerated and tested.

@@ -36,6 +36,12 @@ const schema = z
     LOYALTY_EGP_PER_POINT: z.coerce.number().int().positive().default(10),
     LOYALTY_REDEEM_POINTS: z.coerce.number().int().positive().default(100),
     LOYALTY_REDEEM_VALUE: z.string().regex(/^\d+(\.\d{1,2})?$/).default('10.00'),
+    // Financial reports (spec-26): the platform's commission on food sales
+    // after restaurant-funded promotions, and how drivers are paid - the
+    // delivery fee of each order, or a flat rate per delivery.
+    PLATFORM_COMMISSION_RATE: z.coerce.number().min(0).max(1).default(0.15),
+    DRIVER_PAY_MODE: z.enum(['DELIVERY_FEE', 'PER_DELIVERY']).default('DELIVERY_FEE'),
+    DRIVER_PER_DELIVERY_RATE: z.string().regex(/^\d+(\.\d{1,2})?$/).default('15.00'),
     // Card payments (spec-11). With no keys the deterministic `fake` provider
     // is used, which production never accepts as a way to take payment.
     PAYMENT_PROVIDER: z.enum(['moyasar', 'fake']).optional(),
@@ -150,6 +156,11 @@ export function parseConfig(env = process.env) {
       defaultTravelMinutes: v.ETA_DEFAULT_TRAVEL_MINUTES,
       measuredMinOrders: v.ETA_MEASURED_MIN_ORDERS,
       measuredWindowDays: v.ETA_MEASURED_WINDOW_DAYS,
+    }),
+    finance: Object.freeze({
+      commissionRate: v.PLATFORM_COMMISSION_RATE,
+      driverPayMode: v.DRIVER_PAY_MODE,
+      driverPerDeliveryRate: Number(v.DRIVER_PER_DELIVERY_RATE).toFixed(2),
     }),
     loyalty: Object.freeze({
       egpPerPoint: v.LOYALTY_EGP_PER_POINT,

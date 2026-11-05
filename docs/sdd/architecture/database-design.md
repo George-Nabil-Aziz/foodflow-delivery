@@ -659,6 +659,8 @@ Knex migrations, one per logical change, named
 26. `025_order_wallet_amount` (spec-24): `orders.wallet_amount` and `chk_orders_wallet`
 27. `026_complaints` (spec-25): `complaints` (unique per order, workflow and refund checks) and `complaint_items`
 
+Financial reports (spec-26) add no table: they are read-only sums over the order snapshots, `order_promotions`, `order_discounts`, `payments` and the wallet ledger.
+
 Migrations never contain business logic and are never edited after being applied
 to a shared environment — corrections ship as new migrations.
 

@@ -262,6 +262,12 @@ FR-9.7 – FR-9.9 (driver creation, review moderation, stuck orders) are detaile
 ### FR-24 Wallet & Loyalty Points — [spec-24](specs/spec-24-wallet-loyalty.md)
 - Each customer has an EGP wallet backed by an append-only ledger, credited by support and complaint refunds and spent at checkout; delivered orders earn points that are redeemed for wallet credit.
 
+### FR-25 Complaints — [spec-25](specs/spec-25-complaints.md)
+- Customers complain about their own finished orders within 72 hours; support works a queue (open, in review, resolved or rejected) with replies and wallet refunds up to the order total, every step audited; restaurants read complaints about their orders.
+
+### FR-26 Financial Reports — [spec-26](specs/spec-26-financial-reports.md)
+- Admins read and export, for any period, sales, discounts by funder, commission, restaurant payables, driver earnings, tax, refunds and wallet figures; restaurants read and export their own statement. Every figure is summed from order snapshots and reconciles.
+
 ---
 
 ## 6. Non-Functional Requirements
@@ -759,6 +765,8 @@ reviews → the restaurant's rating average updates.
 | [spec-22](specs/spec-22-restaurant-promotions.md) | Restaurant Promotions | story-22 |
 | [spec-23](specs/spec-23-scheduled-orders.md) | Scheduled Orders | story-23 |
 | [spec-24](specs/spec-24-wallet-loyalty.md) | Wallet & Loyalty Points | story-24 |
+| [spec-25](specs/spec-25-complaints.md) | Complaints | story-25 |
+| [spec-26](specs/spec-26-financial-reports.md) | Financial Reports | story-26 |
 
 ## 19. Stories Index
 

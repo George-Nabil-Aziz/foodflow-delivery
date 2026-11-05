@@ -14,6 +14,7 @@ export const restaurantRoutes = [
       { path: 'categories', name: 'restaurant-categories', meta, component: () => import('../views/restaurant/CategoriesView.vue') },
       { path: 'categories/new', name: 'restaurant-category-new', meta, component: () => import('../views/restaurant/CategoryFormView.vue') },
       { path: 'categories/:id/edit', name: 'restaurant-category-edit', meta, props: true, component: () => import('../views/restaurant/CategoryFormView.vue') },
+      { path: 'statement', name: 'restaurant-statement', meta, component: () => import('../views/restaurant/StatementView.vue') },
       { path: 'complaints', name: 'restaurant-complaints', meta, component: () => import('../views/restaurant/ComplaintsView.vue') },
       { path: 'promotions', name: 'restaurant-promotions', meta, component: () => import('../views/restaurant/PromotionsView.vue') },
       { path: 'promotions/new', name: 'restaurant-promotion-new', meta, component: () => import('../views/restaurant/PromotionFormView.vue') },

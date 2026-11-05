@@ -760,6 +760,20 @@ when there are no reviews.
 
 ---
 
+## 10d. Financial reports (spec-26)
+
+| Method | Route | Auth | Purpose |
+|--------|-------|------|---------|
+| GET | `/api/admin/reports/finance` | A | `?from=YYYY-MM-DD&to=YYYY-MM-DD&groupBy=day\|week\|month` (≤ 366 days) → `{ period, settings, totals, series, restaurants, drivers }` |
+| GET | `/api/admin/reports/finance/export` | A | Same query plus `section=restaurants\|drivers\|series\|orders` → `text/csv` attachment |
+| GET | `/api/restaurant/statement` | R +own | The restaurant's own totals, series and order lines |
+| GET | `/api/restaurant/statement/export` | R +own | Its order lines as `text/csv` |
+
+An order counts on the day (Cairo) it was delivered. Commission is
+`round(subtotal − restaurant promotion) × PLATFORM_COMMISSION_RATE` per order;
+net payable is the base less commission; codes are platform-funded and do not
+reduce it. Every total is the sum of per-order lines.
+
 ## 10c. Complaints — `/api/complaints` (spec-25)
 
 | Method | Route | Auth | Purpose |

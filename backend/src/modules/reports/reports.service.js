@@ -1,0 +1,122 @@
+import { config } from '../../config/index.js';
+import * as repo from './reports.repository.js';
+import * as wallet from '../wallet/index.js';
+import { buildReport, orderLine, sumLines, toCsv } from './financeRules.js';
+
+/** The settings a report was computed with, returned with it so a figure can be checked. */
+const settings = () => ({
+  currency: 'EGP',
+  timezone: config.platformTimezone,
+  commissionRate: config.finance.commissionRate,
+  driverPayMode: config.finance.driverPayMode,
+  driverPerDeliveryRate: config.finance.driverPerDeliveryRate,
+});
+
+async function linesFor({ from, to, groupBy }, restaurantId = null) {
+  const orders = await repo.deliveredOrders({ from, to, groupBy, zone: config.platformTimezone, restaurantId });
+  return { orders, lines: orders.map((o) => orderLine(o, config.finance)) };
+}
+
+/**
+ * The platform's financial report for a period (spec-26): totals, a series by
+ * day, week or month, a row per restaurant and per driver, and what went back
+ * to customers. Everything is summed from per-order lines (BR-FR2).
+ */
+export async function platformReport(query) {
+  const zone = config.platformTimezone;
+  const { orders, lines } = await linesFor(query);
+  const driverIds = [...new Set(lines.map((l) => l.driverUserId).filter(Boolean))];
+  const [names, refunds, cancelled, outstanding] = await Promise.all([
+    repo.driverNames(driverIds),
+    repo.refunds({ ...query, zone }),
+    repo.cancelledCount({ ...query, zone }),
+    wallet.walletOutstanding(),
+  ]);
+  const report = buildReport(lines, {
+    restaurantNames: new Map(orders.map((o) => [o.restaurant_id, o.restaurant_name])),
+    driverNames: names,
+    driverPayMode: config.finance.driverPayMode,
+  });
+  return {
+    period: { from: query.from, to: query.to, groupBy: query.groupBy },
+    settings: settings(),
+    totals: {
+      ...report.totals,
+      cancelledOrders: cancelled,
+      cardRefunds: refunds.card,
+      walletRefunds: refunds.wallet,
+      walletGoodwill: refunds.goodwill,
+      // A balance today, not a figure for the period: what customers hold unspent.
+      walletOutstanding: outstanding,
+    },
+    series: report.series,
+    restaurants: report.restaurants,
+    drivers: report.drivers,
+  };
+}
+
+/** One restaurant's statement: its totals, its series and every order line (BR-FR5). */
+export async function restaurantStatement(restaurantId, query) {
+  const { orders, lines } = await linesFor(query, restaurantId);
+  const report = buildReport(lines);
+  const numbers = new Map(orders.map((o) => [o.id, o]));
+  return {
+    period: { from: query.from, to: query.to, groupBy: query.groupBy },
+    settings: { currency: 'EGP', timezone: config.platformTimezone, commissionRate: config.finance.commissionRate },
+    totals: sumLines(lines),
+    series: report.series,
+    orders: lines.map((l) => ({
+      orderId: l.orderId,
+      orderNumber: l.orderNumber,
+      deliveredAt: numbers.get(l.orderId).delivered_at,
+      grossFood: l.grossFood,
+      restaurantPromotions: l.restaurantPromotions,
+      commissionBase: l.commissionBase,
+      commission: l.commission,
+      netPayable: l.netPayable,
+    })),
+  };
+}
+
+/* -------------------------------------------------------------------- csv */
+
+const COLUMNS = {
+  restaurants: [
+    { key: 'name', label: 'Restaurant' }, { key: 'orders', label: 'Orders' },
+    { key: 'grossFood', label: 'Gross food sales' }, { key: 'restaurantPromotions', label: 'Promotions (restaurant-funded)' },
+    { key: 'platformDiscounts', label: 'Discount codes (platform-funded)' }, { key: 'commissionBase', label: 'Commission base' },
+    { key: 'commission', label: 'Commission' }, { key: 'netPayable', label: 'Net payable' },
+  ],
+  drivers: [
+    { key: 'name', label: 'Driver' }, { key: 'deliveries', label: 'Deliveries' },
+    { key: 'deliveryFees', label: 'Delivery fees' }, { key: 'earnings', label: 'Earnings' },
+  ],
+  series: [
+    { key: 'period', label: 'Period' }, { key: 'orders', label: 'Orders' }, { key: 'gmv', label: 'GMV' },
+    { key: 'grossFood', label: 'Gross food sales' }, { key: 'commission', label: 'Commission' },
+    { key: 'deliveryFee', label: 'Delivery fees' }, { key: 'tax', label: 'Tax' },
+  ],
+  orders: [
+    { key: 'orderNumber', label: 'Order' }, { key: 'deliveredAt', label: 'Delivered at' },
+    { key: 'grossFood', label: 'Gross food sales' }, { key: 'restaurantPromotions', label: 'Promotions' },
+    { key: 'commissionBase', label: 'Commission base' }, { key: 'commission', label: 'Commission' },
+    { key: 'netPayable', label: 'Net payable' },
+  ],
+};
+
+export async function platformCsv(query) {
+  const section = query.section;
+  if (section === 'orders') {
+    const { lines } = await linesFor(query);
+    return toCsv(COLUMNS.orders, lines);
+  }
+  const report = await platformReport(query);
+  return toCsv(COLUMNS[section], report[section]);
+}
+
+export async function statementCsv(restaurantId, query) {
+  const statement = await restaurantStatement(restaurantId, query);
+  return toCsv(COLUMNS.orders, statement.orders.map((o) => ({
+    ...o, deliveredAt: new Date(o.deliveredAt).toISOString(),
+  })));
+}

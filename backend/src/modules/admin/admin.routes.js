@@ -10,7 +10,7 @@ import {
   DRIVER_AVAILABILITY, VEHICLE_TYPES, ORDER_STATUSES, REVIEW_STATUSES,
   CANCELLATION_REASONS, DISCOUNT_TYPES,
 } from '../../shared/constants.js';
-import { asyncHandler } from '../../shared/http/asyncHandler.js';
+import { asyncHandler, wrapAll } from '../../shared/http/asyncHandler.js';
 import * as service from './admin.service.js';
 import { createAddressSchema } from '../users/index.js';
 import { platformStats } from './stats.service.js';
@@ -18,6 +18,8 @@ import { lineKeyOf } from '../menu/index.js';
 import { adminPromotionsQuery } from '../promotions/index.js';
 import { adminCreditSchema } from '../wallet/index.js';
 import { adminComplaintsQuery, resolveComplaintSchema, rejectComplaintSchema } from '../complaints/index.js';
+import { reportsController as rawReportsCtrl, financeQuery, financeExportQuery } from '../reports/index.js';
+const reportsCtrl = wrapAll(rawReportsCtrl);
 
 /** Reason is mandatory on every destructive action (BR-AD5, FR-9.4). */
 const reasonSchema = z.object({
@@ -324,6 +326,12 @@ adminRouter.post(
 adminRouter.post('/payments/:id/refund', validate({ params: idParam }), asyncHandler(async (req, res) => {
   res.json(ok(await service.retryRefund(req.user.id, req.validated.params.id), { requestId: req.id }));
 }));
+
+/* ---------------------------------------------------------------- reports */
+
+// Financial reports (spec-26): read-only sums over order snapshots, and CSV.
+adminRouter.get('/reports/finance', validate({ query: financeQuery }), reportsCtrl.platform);
+adminRouter.get('/reports/finance/export', validate({ query: financeExportQuery }), reportsCtrl.platformExport);
 
 /* ------------------------------------------------------------- complaints */
 
