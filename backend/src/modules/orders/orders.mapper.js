@@ -54,6 +54,8 @@ const baseOrder = (row) => ({
   deliveryFee: row.delivery_fee,
   discountAmount: row.discount_amount,
   discountCode: row.discount_code ?? null,
+  // The restaurant promotion it was priced with instead of a code (spec-22).
+  promotion: row.promotion ? { name: row.promotion.name, amount: row.promotion.amount } : null,
   taxAmount: row.tax_amount,
   totalAmount: row.total_amount,
   paymentMethod: row.payment_method,

@@ -455,6 +455,24 @@ BR-DC11); `discount_code_id` → `discount_codes(id)` **`ON DELETE SET NULL`**;
 keeps the order's discount intact when the code is edited or deleted (BR-DC10).
 `idx_order_discounts_code (discount_code_id)`.
 
+### `promotions` (spec-22)
+`restaurant_id` → `restaurants(id)` `ON DELETE CASCADE`. `name`, `description`,
+`kind` (`PERCENT`/`FIXED`/`BUY_X_GET_Y`), `value`, `max_discount_amount`
+(percent only), `min_subtotal`, `food_item_ids uuid[]`, `category_ids uuid[]`
+(empty = whole order), `buy_item_id` → `food_items(id)` `ON DELETE SET NULL`,
+`buy_quantity`, `free_quantity` (1–20, buy X get Y only), `starts_at`,
+`ends_at`, `is_active`, `disabled_by_admin`. Checks per kind
+(`chk_promotions_value`, `chk_promotions_cap`, `chk_promotions_bxgy`),
+`chk_promotions_window`. `idx_promotions_restaurant (restaurant_id, is_active)`.
+The state (ACTIVE, SCHEDULED, EXPIRED, INACTIVE, DISABLED) is derived, not stored.
+
+### `order_promotions` (spec-22)
+`order_id` → `orders(id)` `ON DELETE CASCADE`, unique; `promotion_id` →
+`promotions(id)` `ON DELETE SET NULL`; `name_snapshot`, `kind`,
+`amount numeric(10,2) CHECK (amount > 0)`, `funded_by` (`RESTAURANT`/`PLATFORM`).
+An order has a promotion **or** a code, never both (BR-PR4); either way the
+amount is `orders.discount_amount`, so `chk_orders_totals` is unchanged.
+
 ### `order_status_events`
 Append-only audit (FR-6.4). `order_id` `ON DELETE CASCADE`, `from_status`
 (nullable for the creation event), `to_status`, `actor_user_id` (nullable for
@@ -608,6 +626,8 @@ Knex migrations, one per logical change, named
 17. `016_delivery_zones` (spec-18): `restaurants.delivery_radius_km` (`NUMERIC(4,1)`, default 8, check 1–30)
 18. `017_delivery_eta` (spec-19): `orders.estimated_delivery_at` (`timestamptz`, nullable) and `orders.eta_is_rough` (`boolean`, default false). No index: the estimate is only read with its order
 19. `018_order_item_option_ids` (spec-21): `order_item_options.option_id` (`uuid`, nullable, FK to `item_options` `ON DELETE SET NULL`). Live driver tracking (spec-20) needs no migration
+20. `019_promotions` (spec-22): `promotions` with per-kind checks and `idx_promotions_restaurant`
+21. `020_order_promotions` (spec-22): `order_promotions` (unique per order, `funded_by`)
 
 Migrations never contain business logic and are never edited after being applied
 to a shared environment — corrections ship as new migrations.

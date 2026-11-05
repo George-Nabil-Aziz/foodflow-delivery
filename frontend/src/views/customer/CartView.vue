@@ -11,7 +11,7 @@ import AppButton from '../../components/shared/AppButton.vue';
 import LineOptions from '../../components/shared/LineOptions.vue';
 import DiscountCodeField from '../../components/customer/DiscountCodeField.vue';
 import ReorderReport from '../../components/customer/ReorderReport.vue';
-import { discountErrorText, isPositiveAmount } from '../../utils/discount.js';
+import { discountErrorText, discountLineLabel, isPositiveAmount } from '../../utils/discount.js';
 import { t } from '../../i18n/index.js';
 
 const cart = useCartStore();
@@ -156,7 +156,7 @@ async function remove(item) {
           <dl class="mt-3 space-y-2 text-sm">
             <div class="flex justify-between"><dt class="text-slate-600">{{ t('Subtotal') }}</dt><dd>{{ formatMoney(cart.totals.subtotal) }}</dd></div>
             <div v-if="isPositiveAmount(cart.totals.discountAmount)" class="flex justify-between text-emerald-800">
-              <dt>{{ t('Discount') }}<template v-if="cart.discount"> ({{ cart.discount.code }})</template></dt>
+              <dt>{{ discountLineLabel(cart) }}</dt>
               <dd>&minus;{{ formatMoney(cart.totals.discountAmount) }}</dd>
             </div>
             <div class="flex justify-between"><dt class="text-slate-600">{{ t('Delivery') }}</dt><dd>{{ formatMoney(cart.totals.deliveryFee) }}</dd></div>
@@ -167,6 +167,9 @@ async function remove(item) {
           </dl>
 
           <DiscountCodeField id="cart-discount-code" />
+          <p v-if="cart.discount?.outranked" class="mt-2 text-sm text-slate-700" role="status">
+            {{ t('Your code {code} is not used: the restaurant's promotion saves you more.', { code: cart.discount.code }) }}
+          </p>
 
           <AppButton class="mt-4 w-full" :disabled="!cart.canCheckout"
                      @click="router.push({ name: 'checkout' })">

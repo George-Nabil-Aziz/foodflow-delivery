@@ -14,6 +14,7 @@ import * as users from '../users/index.js';
 import * as restaurants from '../restaurants/index.js';
 import * as orders from '../orders/index.js';
 import * as discounts from '../discounts/index.js';
+import * as promotions from '../promotions/index.js';
 import * as delivery from '../delivery/index.js';
 import * as payments from '../payments/index.js';
 import * as reviews from '../reviews/index.js';
@@ -697,6 +698,23 @@ export async function deleteDiscountCode(adminUserId, id, { reason }) {
       trx,
     );
     return { id, deleted: true };
+  });
+}
+
+/* ------------------------------------------------------------- promotions */
+
+export const listPromotions = promotions.adminList;
+
+/** Switches a restaurant's promotion off for good, with the reason audited (spec-22 BR-PR9). */
+export async function deactivatePromotion(adminUserId, id, { reason }) {
+  return withTransaction(async (trx) => {
+    const updated = await promotions.adminDeactivate(id, trx);
+    await audit(
+      { adminUserId, action: 'PROMOTION_DEACTIVATED', entityType: 'promotion', entityId: id,
+        metadata: { name: updated.name, restaurantId: updated.restaurant.id, reason } },
+      trx,
+    );
+    return updated;
   });
 }
 

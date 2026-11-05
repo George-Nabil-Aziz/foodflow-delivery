@@ -32,3 +32,15 @@ export function discountErrorText(err) {
 
 /** True for a non-zero amount string such as "13.40". */
 export const isPositiveAmount = (amount) => Number(amount ?? 0) > 0;
+
+/**
+ * The label of the discount line on a cart or an order (spec-22): the
+ * restaurant's promotion by name, else the code, else plain "Discount".
+ * `source` is a cart (`promotion`, `discount.code`) or an order
+ * (`promotion`, `discountCode`).
+ */
+export function discountLineLabel(source) {
+  if (source?.promotion?.name) return t('Promotion: {name}', { name: source.promotion.name });
+  const code = source?.discountCode ?? (source?.discount?.outranked ? null : source?.discount?.code);
+  return code ? `${t('Discount')} (${code})` : t('Discount');
+}

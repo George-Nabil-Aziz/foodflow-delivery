@@ -12,6 +12,7 @@ import ErrorState from '../../components/shared/ErrorState.vue';
 import AppButton from '../../components/shared/AppButton.vue';
 import LineOptions from '../../components/shared/LineOptions.vue';
 import StatusBadge from '../../components/shared/StatusBadge.vue';
+import { discountLineLabel } from '../../utils/discount.js';
 import DeliveryEta from '../../components/shared/DeliveryEta.vue';
 import ConfirmDialog from '../../components/shared/ConfirmDialog.vue';
 
@@ -162,7 +163,7 @@ async function confirmReason({ reason, reasonCode }) {
             <dl class="mt-2 space-y-1">
               <div class="flex justify-between"><dt class="text-slate-600">{{ t('Subtotal') }}</dt><dd>{{ formatMoney(order.subtotal) }}</dd></div>
               <div v-if="Number(order.discountAmount) > 0" class="flex justify-between text-emerald-800">
-                <dt>{{ t('Discount') }}<template v-if="order.discountCode"> ({{ order.discountCode }})</template></dt>
+                <dt>{{ discountLineLabel(order) }}</dt>
                 <dd>&minus;{{ formatMoney(order.discountAmount) }}</dd>
               </div>
               <div class="flex justify-between"><dt class="text-slate-600">{{ t('Delivery') }}</dt><dd>{{ formatMoney(order.deliveryFee) }}</dd></div>

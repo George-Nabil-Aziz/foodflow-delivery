@@ -94,6 +94,16 @@ onMounted(load);
 
           <p v-if="restaurant.description" class="mt-3 text-slate-700">{{ restaurant.description }}</p>
 
+          <!-- Promotions apply by themselves at the cart; this only tells the customer (spec-22). -->
+          <ul v-if="restaurant.promotions?.length" class="mt-3 space-y-1" data-testid="restaurant-promotions">
+            <li v-for="promo in restaurant.promotions" :key="promo.id"
+                class="rounded-lg border border-emerald-300 bg-emerald-50 px-3 py-2 text-sm text-emerald-900">
+              <strong>{{ promo.name }}</strong>
+              <template v-if="promo.description"> &mdash; {{ promo.description }}</template>
+              <span class="block text-xs">{{ t('Applied automatically in your cart') }}</span>
+            </li>
+          </ul>
+
           <!-- Not just a disabled button: say why, and what to do about it. -->
           <p v-if="restaurant.deliversToAddress === false" role="alert"
              class="mt-3 rounded-lg border border-rose-300 bg-rose-50 px-3 py-2 text-sm text-rose-900">

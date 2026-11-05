@@ -92,6 +92,18 @@ export async function restaurantAnalytics(restaurantId, days) {
     ),
   ]);
 
+  // What the restaurant's own promotions gave away on those delivered orders
+  // (spec-22). Already inside "revenue", which is after every discount.
+  const [promo] = await rows(
+    `
+    SELECT COALESCE(sum(op.amount), 0.00) AS amount, count(*) AS orders
+    FROM order_promotions op JOIN orders o ON o.id = op.order_id
+    WHERE o.restaurant_id = ? AND o.status = 'DELIVERED'
+      AND o.placed_at >= now() - (?::int * interval '1 day')
+    `,
+    [restaurantId, days],
+  );
+
   const delivered = Number(summary.delivered);
   const cancelled = Number(summary.cancelled);
   const finished = delivered + cancelled;
@@ -103,6 +115,8 @@ export async function restaurantAnalytics(restaurantId, days) {
     timezone: zone,
     deliveredOrders: delivered,
     revenue: summary.revenue,
+    promotionDiscount: promo.amount,
+    promotionOrders: Number(promo.orders),
     // Money stays a string; the average is rounded by the database on NUMERIC,
     // so no float is ever made. Null with no delivered orders.
     averageOrderValue: summary.average_order_value,

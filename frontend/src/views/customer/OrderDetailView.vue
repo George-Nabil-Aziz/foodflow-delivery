@@ -9,6 +9,7 @@ import {
   CANCELLATION_REASONS, canCustomerCancel, isTerminal, STATUS_LABEL,
 } from '../../utils/orderStatus.js';
 import { formatDateTime } from '../../utils/datetime.js';
+import { discountLineLabel } from '../../utils/discount.js';
 import AppSpinner from '../../components/shared/AppSpinner.vue';
 import ErrorState from '../../components/shared/ErrorState.vue';
 import AppButton from '../../components/shared/AppButton.vue';
@@ -276,7 +277,7 @@ async function submitReview() {
             <dl class="mt-3 space-y-2 border-t border-slate-200 pt-3 text-sm">
               <div class="flex justify-between"><dt class="text-slate-600">{{ t('Subtotal') }}</dt><dd>{{ formatMoney(order.subtotal) }}</dd></div>
               <div v-if="Number(order.discountAmount) > 0" class="flex justify-between text-emerald-800">
-                <dt>{{ t('Discount') }}<template v-if="order.discountCode"> ({{ order.discountCode }})</template></dt>
+                <dt>{{ discountLineLabel(order) }}</dt>
                 <dd>&minus;{{ formatMoney(order.discountAmount) }}</dd>
               </div>
               <div class="flex justify-between"><dt class="text-slate-600">{{ t('Delivery') }}</dt><dd>{{ formatMoney(order.deliveryFee) }}</dd></div>

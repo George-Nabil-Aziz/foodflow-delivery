@@ -35,6 +35,7 @@ export const CODES = {
   OPTION_GROUP_UNSATISFIABLE: 409,
   TRACKING_NOT_ACTIVE: 409,
   ORDER_NOT_REORDERABLE: 409,
+  PROMOTION_DISABLED_BY_ADMIN: 409,
   CONFLICT: 409,
   // 422
   VALIDATION_ERROR: 422,
@@ -92,6 +93,7 @@ export const PUBLIC_MESSAGES = {
   OPTION_GROUP_UNSATISFIABLE: 'Removing this option would leave customers unable to order the item.',
   TRACKING_NOT_ACTIVE: 'Location is shared only while the order is out for delivery.',
   ORDER_NOT_REORDERABLE: 'Only a delivered or cancelled order can be ordered again.',
+  PROMOTION_DISABLED_BY_ADMIN: 'This promotion was switched off by FoodFlow.',
   CONFLICT: 'The request conflicts with the current state.',
   VALIDATION_ERROR: 'Some of the submitted values are not valid.',
   CART_EMPTY: 'Your cart is empty.',

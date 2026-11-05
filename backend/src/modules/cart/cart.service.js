@@ -8,7 +8,8 @@ import { validateLines, collectIssues } from './cartValidator.js';
 import * as menu from '../menu/index.js';
 import * as restaurants from '../restaurants/index.js';
 import * as discounts from '../discounts/index.js';
-import { computeTotals, meetsMinimum, shortfall } from '../orders/index.js';
+import { computeTotals, meetsMinimum, shortfall, bestPromotionFor } from '../orders/index.js';
+import { chooseDiscount } from '../promotions/index.js';
 import * as users from '../users/index.js';
 import { CART_ITEM_MAX_QTY } from '../../shared/constants.js';
 import { planLine, REORDER_REASONS } from './reorderPlan.js';
@@ -75,8 +76,17 @@ async function buildCartView(cart, trx, strict = false) {
   };
   // An applied code is re-judged on every view: a code that expired or no
   // longer fits the cart stays visible with the reason, but is not priced.
-  const { discount, discountIssue } = await resolveDiscount(cart, computeTotals(pricing).subtotal, trx, strict);
-  const totals = computeTotals({ ...pricing, discount });
+  const base = computeTotals(pricing);
+  const { discount, discountIssue } = await resolveDiscount(cart, base.subtotal, trx, strict);
+  // The same choice checkout makes: the better of the restaurant's promotion
+  // and the code, never both (spec-22 BR-PR4). Only priceable lines count.
+  const priceable = validated.filter((l) => l.foodItemId && !money.isZero(l.unitPrice));
+  const promotion = await bestPromotionFor(cart.restaurant_id, priceable, base.subtotal, trx);
+  const codeAmount = discount ? computeTotals({ ...pricing, discount }).discountAmount : null;
+  const applied = chooseDiscount(promotion?.amount, codeAmount);
+  const totals = applied === 'PROMOTION'
+    ? computeTotals({ ...pricing, discount: { type: 'FIXED', value: promotion.amount } })
+    : computeTotals({ ...pricing, discount: applied === 'CODE' ? discount : null });
 
   const minimumMet = meetsMinimum(totals.subtotal, restaurant?.minimum_order_amount ?? 0);
 
@@ -102,7 +112,13 @@ async function buildCartView(cart, trx, strict = false) {
       total: totals.totalAmount,
     },
     discount: discount
-      ? { code: discount.code, type: discount.type, value: discount.value, amount: totals.discountAmount }
+      ? { code: discount.code, type: discount.type, value: discount.value,
+          amount: applied === 'CODE' ? totals.discountAmount : money.ZERO,
+          // A valid code that the promotion beats stays on the cart, unused (BR-PR4).
+          outranked: applied === 'PROMOTION' }
+      : null,
+    promotion: applied === 'PROMOTION'
+      ? { id: promotion.promotion.id, name: promotion.promotion.name, kind: promotion.promotion.kind, amount: totals.discountAmount }
       : null,
     discountIssue,
     issues,
@@ -152,6 +168,7 @@ function emptyCartView() {
       taxAmount: money.ZERO, total: money.ZERO,
     },
     discount: null,
+    promotion: null,
     discountIssue: null,
     issues: [],
     itemCount: 0,

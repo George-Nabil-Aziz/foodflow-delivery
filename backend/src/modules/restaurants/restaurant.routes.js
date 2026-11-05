@@ -16,6 +16,10 @@ const reviewsCtrl = wrapAll(rawReviewsCtrl);
 import { analyticsController as rawAnalyticsCtrl, analyticsQuery } from '../analytics/index.js';
 const analyticsCtrl = wrapAll(rawAnalyticsCtrl);
 import {
+  promotionsController as rawPromotionsCtrl, promotionSchema, promotionActiveSchema, ownerPromotionsQuery,
+} from '../promotions/index.js';
+const promotionsCtrl = wrapAll(rawPromotionsCtrl);
+import {
   updateRestaurantSchema,
   replaceHoursSchema,
   acceptingOrdersSchema,
@@ -153,6 +157,15 @@ restaurantRouter.use(requireApprovedRestaurant);
 
 restaurantRouter.get('/stats', ctrl.getStats);
 restaurantRouter.get('/analytics', validate({ query: analyticsQuery }), analyticsCtrl.get);
+
+// Promotions (spec-22): the owner's own offers, priced automatically.
+restaurantRouter.get('/promotions', validate({ query: ownerPromotionsQuery }), promotionsCtrl.list);
+restaurantRouter.post('/promotions', validate({ body: promotionSchema }), promotionsCtrl.create);
+restaurantRouter.get('/promotions/:id', validate({ params: idParam }), promotionsCtrl.get);
+restaurantRouter.put('/promotions/:id', validate({ params: idParam, body: promotionSchema }), promotionsCtrl.update);
+restaurantRouter.patch(
+  '/promotions/:id/active', validate({ params: idParam, body: promotionActiveSchema }), promotionsCtrl.setActive,
+);
 
 // Orders. Each transition is its own action endpoint (ADR-011), so the role
 // guard lives in the router and `reject` can require a reason while `accept`

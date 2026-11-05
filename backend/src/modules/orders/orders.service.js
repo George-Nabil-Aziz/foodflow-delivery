@@ -14,7 +14,7 @@ import {
   STATUS_TIMESTAMP_COLUMN,
   allowedTransitions,
 } from './orderStateMachine.js';
-import { computeTotals, meetsMinimum, shortfall } from './orderPricing.js';
+import { computeTotals, discountAmountFor, meetsMinimum, shortfall } from './orderPricing.js';
 import { generateOrderNumber } from './orderNumber.js';
 import {
   toCustomerOrderDto,
@@ -32,6 +32,7 @@ import * as delivery from '../delivery/index.js';
 import * as payments from '../payments/index.js';
 import * as discounts from '../discounts/index.js';
 import * as analytics from '../analytics/index.js';
+import * as promotions from '../promotions/index.js';
 import { notify } from '../../shared/notifications.js';
 import { haversineKm } from '../../shared/geo.js';
 import { publishAfterCommit, EVENT_TYPES } from '../../shared/events/index.js';
@@ -52,6 +53,22 @@ export function publishOrderEvent(trx, order, type = EVENT_TYPES.ORDER_STATUS) {
     },
     data: { orderId: order.id, status: order.status, estimatedDeliveryAt: order.estimated_delivery_at ?? null },
   });
+}
+
+/**
+ * The best promotion for priced lines, with each line's category looked up so
+ * category-wide promotions can match (spec-22). Shared by the cart, through
+ * the module index, and by insertOrder.
+ */
+export async function bestPromotionFor(restaurantId, lines, subtotal, trx) {
+  const items = await menu.getItemsByIds([...new Set(lines.map((l) => l.foodItemId).filter(Boolean))], trx);
+  const categoryOf = new Map(items.map((i) => [i.id, i.category_id]));
+  return promotions.bestForLines(
+    restaurantId,
+    lines.map((l) => ({ foodItemId: l.foodItemId, categoryId: categoryOf.get(l.foodItemId) ?? null, unitPrice: l.unitPrice, quantity: l.quantity })),
+    subtotal,
+    trx,
+  );
 }
 
 /** A driver position older than this is not trusted for the ETA (spec-19 BR-ETA3). */
@@ -100,6 +117,9 @@ async function etaPatch(order, stage, trx, { restaurant, now = new Date() } = {}
 async function discountCodeOf(orderId) {
   return (await discounts.getOrderDiscount(orderId))?.code ?? null;
 }
+
+/** The promotion an order was priced with, from its snapshot (spec-22). */
+const promotionOf = (orderId) => promotions.getOrderPromotion(orderId);
 
 /* ------------------------------------------------------------------ checkout */
 
@@ -348,7 +368,13 @@ async function insertOrder(
       { code: discountCode, customerUserId, restaurantId: restaurant.id, subtotal: totals.subtotal }, trx,
     )
     : null;
-  if (discount) totals = computeTotals({ ...pricing, discount });
+
+  // The restaurant's best automatic promotion against the code: the customer
+  // gets whichever takes more off, never both (spec-22 BR-PR4).
+  const promotion = await bestPromotionFor(restaurant.id, totals.lines, totals.subtotal, trx);
+  const applied = promotions.chooseDiscount(promotion?.amount, discount ? discountAmountFor(totals.subtotal, discount) : null);
+  if (applied === 'PROMOTION') totals = computeTotals({ ...pricing, discount: { type: 'FIXED', value: promotion.amount } });
+  else if (applied === 'CODE') totals = computeTotals({ ...pricing, discount });
 
   const eta = await etaPatch(
     { restaurant_id: restaurant.id, delivery_address_snapshot: address.snapshot }, 'PLACED', trx, { restaurant },
@@ -406,8 +432,11 @@ async function insertOrder(
     trx,
   );
 
-  // A code worth nothing on this order (zero-value) leaves no redemption.
-  if (discount && !money.isZero(totals.discountAmount)) {
+  // A code worth nothing on this order (zero-value) leaves no redemption, and
+  // a code beaten by a promotion is not used up (BR-PR4).
+  if (applied === 'PROMOTION') {
+    await promotions.recordOnOrder({ orderId: created.id, promotion: promotion.promotion, amount: totals.discountAmount }, trx);
+  } else if (applied === 'CODE' && !money.isZero(totals.discountAmount)) {
     await discounts.recordRedemption(
       { orderId: created.id, discountCodeId: discount.id, code: discount.code, amount: totals.discountAmount },
       trx,
@@ -529,17 +558,18 @@ export async function listForCustomer(customerUserId, query) {
 export async function getCustomerOrder(customerUserId, orderId) {
   const order = await repo.findForCustomer(orderId, customerUserId);
   if (!order) throw new NotFoundError('RESOURCE_NOT_FOUND');
-  const [items, events, driver, review, payment, discountCode] = await Promise.all([
+  const [items, events, driver, review, payment, discountCode, promotion] = await Promise.all([
     repo.listItems(orderId),
     repo.listEvents(orderId),
     repo.findDriverUser(order.driver_user_id),
     repo.hasReview(orderId),
     payments.getForOrder(orderId),
     discountCodeOf(orderId),
+    promotionOf(orderId),
   ]);
   const restaurant = await restaurants.getRestaurantById(order.restaurant_id);
   return toCustomerOrderDto(
-    { ...order, has_review: Boolean(review), discount_code: discountCode, restaurant_phone: restaurant?.phone,
+    { ...order, has_review: Boolean(review), discount_code: discountCode, promotion, restaurant_phone: restaurant?.phone,
       restaurant_logo_url: restaurant?.logo_url },
     { items, events, driver, payment: payments.toCustomerDto(payment) },
   );
@@ -583,11 +613,11 @@ export async function listForRestaurant(restaurantId, query) {
 export async function getRestaurantOrder(restaurantId, orderId) {
   const order = await repo.findDetailForRestaurant(orderId, restaurantId);
   if (!order) throw new NotFoundError('RESOURCE_NOT_FOUND');
-  const [items, events, discountCode] = await Promise.all([
-    repo.listItems(orderId), repo.listEvents(orderId), discountCodeOf(orderId),
+  const [items, events, discountCode, promotion] = await Promise.all([
+    repo.listItems(orderId), repo.listEvents(orderId), discountCodeOf(orderId), promotionOf(orderId),
   ]);
   return {
-    ...toRestaurantOrderDto({ ...order, discount_code: discountCode }, { items, events }),
+    ...toRestaurantOrderDto({ ...order, discount_code: discountCode, promotion }, { items, events }),
     allowedActions: allowedTransitions(order.status, 'RESTAURANT'),
   };
 }
@@ -629,11 +659,12 @@ export async function adminList(query) {
 export async function adminGetOrder(orderId) {
   const order = await repo.findDetailForAdmin(orderId);
   if (!order) throw new NotFoundError('RESOURCE_NOT_FOUND');
-  const [items, events, payment, discountCode] = await Promise.all([
+  const [items, events, payment, discountCode, promotion] = await Promise.all([
     repo.listItems(orderId), repo.listEvents(orderId), payments.getForOrder(orderId), discountCodeOf(orderId),
+    promotionOf(orderId),
   ]);
   return toAdminOrderDto(
-    { ...order, discount_code: discountCode },
+    { ...order, discount_code: discountCode, promotion },
     { items, events, payment: payments.toAdminPaymentDto(payment) },
   );
 }

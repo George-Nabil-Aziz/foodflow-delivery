@@ -10,7 +10,7 @@ import AppSpinner from '../../components/shared/AppSpinner.vue';
 import AppButton from '../../components/shared/AppButton.vue';
 import LineOptions from '../../components/shared/LineOptions.vue';
 import DiscountCodeField from '../../components/customer/DiscountCodeField.vue';
-import { discountErrorText, isPositiveAmount } from '../../utils/discount.js';
+import { discountErrorText, discountLineLabel, isPositiveAmount } from '../../utils/discount.js';
 import EmptyState from '../../components/shared/EmptyState.vue';
 import { t } from '../../i18n/index.js';
 
@@ -205,7 +205,7 @@ async function placeOrder() {
           <dl class="mt-3 space-y-2 border-t border-slate-200 pt-3 text-sm">
             <div class="flex justify-between"><dt class="text-slate-600">{{ t('Subtotal') }}</dt><dd>{{ formatMoney(cart.totals.subtotal) }}</dd></div>
             <div v-if="isPositiveAmount(cart.totals.discountAmount)" class="flex justify-between text-emerald-800">
-              <dt>{{ t('Discount') }}<template v-if="cart.discount"> ({{ cart.discount.code }})</template></dt>
+              <dt>{{ discountLineLabel(cart) }}</dt>
               <dd>&minus;{{ formatMoney(cart.totals.discountAmount) }}</dd>
             </div>
             <div class="flex justify-between"><dt class="text-slate-600">{{ t('Delivery') }}</dt><dd>{{ formatMoney(cart.totals.deliveryFee) }}</dd></div>
@@ -216,6 +216,9 @@ async function placeOrder() {
           </dl>
 
           <DiscountCodeField id="checkout-discount-code" />
+          <p v-if="cart.discount?.outranked" class="mt-2 text-sm text-slate-700" role="status">
+            {{ t('Your code {code} is not used: the restaurant's promotion saves you more.', { code: cart.discount.code }) }}
+          </p>
 
           <p v-if="checkoutError" class="mt-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800" role="alert">
             {{ checkoutError }}

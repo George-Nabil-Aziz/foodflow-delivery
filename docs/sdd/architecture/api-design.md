@@ -279,7 +279,10 @@ to each item. A group or option of another restaurant is 404 (BR-IO1).
 | POST | `/api/restaurant/orders/:id/ready` | R +own | T5 |
 | POST | `/api/restaurant/orders/:id/cancel` | R +own | T4 / T6 with reason |
 | GET | `/api/restaurant/stats` | R +own | Today's counts, revenue, rating |
-| GET | `/api/restaurant/analytics` | R +own | `?days=7\|30\|90` (default 30): delivered orders and revenue, average order value, cancellation rate, top 5 items, orders by hour, average preparation time (spec-17) |
+| GET | `/api/restaurant/analytics` | R +own | `?days=7\|30\|90` (default 30): delivered orders and revenue, average order value, cancellation rate, top 5 items, orders by hour, average preparation time (spec-17); `promotionDiscount` and `promotionOrders` (spec-22) |
+| GET / POST | `/api/restaurant/promotions` | R +own | List (with state and usage) / create a promotion (spec-22) |
+| GET / PUT | `/api/restaurant/promotions/:id` | R +own | Read / replace; another restaurant's is 404 |
+| PATCH | `/api/restaurant/promotions/:id/active` | R +own | `{ isActive }`; 409 `PROMOTION_DISABLED_BY_ADMIN` after an admin switched it off |
 
 `PUT /api/restaurant/hours` replaces all seven days atomically — a partial
 update of opening hours is a footgun (a client that sends only Monday would
@@ -676,6 +679,18 @@ goes out after commit.
 restaurant; address not the customer's) · 422 `UNPROCESSABLE` (customer not
 `ACTIVE`) · 422 `RESTAURANT_UNAVAILABLE` · 422 `ITEM_UNAVAILABLE` · 422
 `BELOW_MINIMUM_ORDER` · 422 `OUTSIDE_DELIVERY_ZONE` · 422 `VALIDATION_ERROR`.
+
+### Promotions (spec-22)
+
+| Method | Route | Auth | Purpose |
+|--------|-------|------|---------|
+| GET | `/api/admin/promotions` | A | Every restaurant's promotions; `?state=ACTIVE|SCHEDULED|INACTIVE|EXPIRED|DISABLED&restaurantId&q` |
+| POST | `/api/admin/promotions/:id/deactivate` | A | `{ reason }`; switches it off for good, audited `PROMOTION_DEACTIVATED` |
+
+Promotions apply automatically: `GET /api/cart` gains `promotion` and
+`discount.outranked`; order payloads gain `promotion: { name, amount }`;
+`GET /api/restaurants/:id` lists live `promotions`. A cart or order gets the
+better of the best promotion and the code, never both.
 
 ### `POST /api/admin/discount-codes`
 

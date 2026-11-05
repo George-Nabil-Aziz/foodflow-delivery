@@ -113,6 +113,11 @@ export const restaurantApi = {
   order: (id) => http.get(`/restaurant/orders/${id}`),
   orderAction: (id, action, body) => http.post(`/restaurant/orders/${id}/${action}`, body ?? {}),
   reviews: (params) => http.get('/restaurant/reviews', { params }),
+  promotions: (params) => http.get('/restaurant/promotions', { params }),
+  promotion: (id) => http.get(`/restaurant/promotions/${id}`),
+  createPromotion: (body) => http.post('/restaurant/promotions', body),
+  updatePromotion: (id, body) => http.put(`/restaurant/promotions/${id}`, body),
+  setPromotionActive: (id, isActive) => http.patch(`/restaurant/promotions/${id}/active`, { isActive }),
 };
 
 export const driverApi = {
@@ -174,4 +179,6 @@ export const adminApi = {
   reactivateDiscountCode: (id) => http.post(`/admin/discount-codes/${id}/reactivate`, {}),
   deleteDiscountCode: (id, reason) => http.delete(`/admin/discount-codes/${id}`, { data: { reason } }),
   auditLogs: (params) => http.get('/admin/audit-logs', { params }),
+  promotions: (params) => http.get('/admin/promotions', { params }),
+  deactivatePromotion: (id, reason) => http.post(`/admin/promotions/${id}/deactivate`, { reason }),
 };

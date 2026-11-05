@@ -87,7 +87,8 @@ const fields = computed(() => {
     { label: t('Subtotal'), value: formatMoney(o.subtotal) },
     ...(Number(o.discountAmount) > 0
       ? [{
-        label: o.discountCode ? t('Discount ({code})', { code: o.discountCode }) : t('Discount'),
+        label: o.promotion ? t('Promotion: {name}', { name: o.promotion.name })
+          : o.discountCode ? t('Discount ({code})', { code: o.discountCode }) : t('Discount'),
         value: `−${formatMoney(o.discountAmount)}`,
       }]
       : []),

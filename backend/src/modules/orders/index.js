@@ -23,6 +23,7 @@ export {
   refreshDeliveryEta,
   getCustomerTracking,
   adminGetTracking,
+  bestPromotionFor,
 } from './orders.service.js';
 
 export { listItems as listOrderItems } from './orders.repository.js';

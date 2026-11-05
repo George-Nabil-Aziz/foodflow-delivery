@@ -9,6 +9,7 @@ import * as repo from './restaurants.repository.js';
 import { computeOrderability, dayOfWeek } from './orderability.js';
 import { checkDeliveryZone } from './deliveryZone.js';
 import { toOwnerRestaurantDto, toPublicRestaurantDto, toHoursDto } from './restaurants.mapper.js';
+import * as promotions from '../promotions/index.js';
 
 /** Resolves and caches orderability for a restaurant row. */
 export async function orderabilityFor(restaurant, trx, now = new Date()) {
@@ -138,11 +139,13 @@ export async function getPublicRestaurant(id, point) {
   const restaurant = await repo.findActiveById(id);
   if (!restaurant) throw new NotFoundError('RESOURCE_NOT_FOUND');
   const orderability = await orderabilityFor(restaurant);
-  const hours = await repo.findHours(id);
+  const [hours, livePromotions] = await Promise.all([repo.findHours(id), promotions.listLive(id)]);
   return {
     ...toPublicRestaurantDto(restaurant, orderability),
     ...deliveryZoneFields(restaurant, point),
     hours: toHoursDto(hours),
+    // Applied automatically at the cart; listed so the customer knows (spec-22).
+    promotions: livePromotions,
   };
 }
 

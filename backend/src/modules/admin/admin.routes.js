@@ -15,6 +15,7 @@ import * as service from './admin.service.js';
 import { createAddressSchema } from '../users/index.js';
 import { platformStats } from './stats.service.js';
 import { lineKeyOf } from '../menu/index.js';
+import { adminPromotionsQuery } from '../promotions/index.js';
 
 /** Reason is mandatory on every destructive action (BR-AD5, FR-9.4). */
 const reasonSchema = z.object({
@@ -321,6 +322,22 @@ adminRouter.post(
 adminRouter.post('/payments/:id/refund', validate({ params: idParam }), asyncHandler(async (req, res) => {
   res.json(ok(await service.retryRefund(req.user.id, req.validated.params.id), { requestId: req.id }));
 }));
+
+/* ------------------------------------------------------------ promotions */
+
+// Restaurants' own promotions (spec-22): admins list them and switch any off.
+adminRouter.get('/promotions', validate({ query: adminPromotionsQuery }), asyncHandler(async (req, res) => {
+  const { data, meta } = await service.listPromotions(req.validated.query);
+  res.json(ok(data, { requestId: req.id, ...meta }));
+}));
+
+adminRouter.post(
+  '/promotions/:id/deactivate',
+  validate({ params: idParam, body: reasonSchema }),
+  asyncHandler(async (req, res) => {
+    res.json(ok(await service.deactivatePromotion(req.user.id, req.validated.params.id, req.validated.body), { requestId: req.id }));
+  }),
+);
 
 /* -------------------------------------------------------- discount codes */
 
