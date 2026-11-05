@@ -10,6 +10,7 @@ import EmptyState from '../../components/shared/EmptyState.vue';
 import AppButton from '../../components/shared/AppButton.vue';
 import LineOptions from '../../components/shared/LineOptions.vue';
 import DiscountCodeField from '../../components/customer/DiscountCodeField.vue';
+import ReorderReport from '../../components/customer/ReorderReport.vue';
 import { discountErrorText, isPositiveAmount } from '../../utils/discount.js';
 import { t } from '../../i18n/index.js';
 
@@ -70,6 +71,7 @@ async function remove(item) {
 <template>
   <div>
     <h1 class="text-xl font-semibold text-slate-900">{{ t('Your cart') }}</h1>
+    <ReorderReport />
 
     <AppSpinner v-if="cart.loading && !cart.loaded" label="Loading your cart" />
 

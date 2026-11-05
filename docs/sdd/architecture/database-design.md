@@ -415,8 +415,11 @@ With item options (migration 014, spec-15) `unit_price` is the base price plus
 the chosen deltas, so the line-total check is unchanged. The chosen options live
 in **`order_item_options`**: `order_item_id` → `order_items(id)` `ON DELETE
 CASCADE`; `group_name_snapshot`, `option_name_snapshot`, `price_delta` (`>= 0`);
-`idx_order_item_options_item (order_item_id)`. It deliberately has **no FK** to
-`item_options`: like the rest of `order_items` it is a snapshot (BR-IO10).
+`idx_order_item_options_item (order_item_id)`. The snapshot columns are the
+record (BR-IO10). Since migration 018 (spec-21) a nullable `option_id` →
+`item_options(id)` `ON DELETE SET NULL` also says which live option was chosen,
+so "order again" finds it after a rename; it is never read to price or display
+the order, and older rows have none.
 
 **This table is where G2 lives.** Nothing in it is read from `food_items` after
 creation; the FK exists only so a restaurant can see "which of my current items
@@ -604,6 +607,7 @@ Knex migrations, one per logical change, named
 16. `015_favourites` (spec-16): `favourite_restaurants` and `favourite_items`, each with a composite primary key and a `(user_id, created_at DESC)` index. Restaurant analytics (spec-17) needs no migration.
 17. `016_delivery_zones` (spec-18): `restaurants.delivery_radius_km` (`NUMERIC(4,1)`, default 8, check 1–30)
 18. `017_delivery_eta` (spec-19): `orders.estimated_delivery_at` (`timestamptz`, nullable) and `orders.eta_is_rough` (`boolean`, default false). No index: the estimate is only read with its order
+19. `018_order_item_option_ids` (spec-21): `order_item_options.option_id` (`uuid`, nullable, FK to `item_options` `ON DELETE SET NULL`). Live driver tracking (spec-20) needs no migration
 
 Migrations never contain business logic and are never edited after being applied
 to a shared environment — corrections ship as new migrations.

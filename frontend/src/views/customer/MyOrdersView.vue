@@ -9,6 +9,7 @@ import EmptyState from '../../components/shared/EmptyState.vue';
 import ErrorState from '../../components/shared/ErrorState.vue';
 import StatusBadge from '../../components/shared/StatusBadge.vue';
 import AppPagination from '../../components/shared/AppPagination.vue';
+import OrderAgainButton from '../../components/customer/OrderAgainButton.vue';
 import { t } from '../../i18n/index.js';
 
 const scope = ref('active');
@@ -86,6 +87,10 @@ onMounted(() => load());
               {{ t('Rate this order') }}
             </p>
           </RouterLink>
+          <!-- Outside the link: a button may not sit inside an anchor. -->
+          <div v-if="['DELIVERED', 'CANCELLED'].includes(order.status)" class="mt-2 flex justify-end">
+            <OrderAgainButton :order-id="order.id" />
+          </div>
         </li>
       </ul>
       <AppPagination :pagination="pagination" @change="load" />

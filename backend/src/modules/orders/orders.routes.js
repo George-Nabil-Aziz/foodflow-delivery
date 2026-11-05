@@ -7,7 +7,7 @@ import { checkoutLimiter } from '../../middleware/rateLimiters.js';
 import { idParam } from '../../shared/validation/common.js';
 import * as rawCtrl from './orders.controller.js';
 const ctrl = wrapAll(rawCtrl);
-import { checkoutSchema, confirmPaymentSchema, customerCancelSchema, ordersQuery } from './orders.schemas.js';
+import { checkoutSchema, confirmPaymentSchema, customerCancelSchema, ordersQuery, reorderQuery } from './orders.schemas.js';
 
 export const ordersRouter = Router();
 
@@ -22,4 +22,6 @@ ordersRouter.get('/:id/tracking', validate({ params: idParam }), ctrl.getTrackin
 ordersRouter.post('/:id/payment/confirm', validate({ params: idParam, body: confirmPaymentSchema }), ctrl.confirmPayment);
 // Development only (fake provider); the service answers 404 for a real gateway.
 ordersRouter.post('/:id/payment/simulate', validate({ params: idParam }), ctrl.simulatePayment);
+// Order again (spec-21): rebuilds the cart from a past order at live prices.
+ordersRouter.post('/:id/reorder', validate({ params: idParam, query: reorderQuery }), ctrl.reorder);
 ordersRouter.post('/:id/cancel', validate({ params: idParam, body: customerCancelSchema }), ctrl.cancelMine);

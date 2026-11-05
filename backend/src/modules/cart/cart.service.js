@@ -9,6 +9,9 @@ import * as menu from '../menu/index.js';
 import * as restaurants from '../restaurants/index.js';
 import * as discounts from '../discounts/index.js';
 import { computeTotals, meetsMinimum, shortfall } from '../orders/index.js';
+import * as users from '../users/index.js';
+import { CART_ITEM_MAX_QTY } from '../../shared/constants.js';
+import { planLine, REORDER_REASONS } from './reorderPlan.js';
 
 /** Lazily creates the single ACTIVE cart. The partial unique index
  *  `uq_carts_one_active` is what makes concurrent creation safe (BR-C1). */
@@ -333,4 +336,118 @@ export function assertQuantityInRange(quantity) {
       details: [{ field: 'quantity', issue: 'must be an integer between 1 and 20' }],
     });
   }
+}
+
+/* ----------------------------------------------------------------- reorder */
+
+/**
+ * "Order again" (spec-21): adds a past order's lines to the customer's cart at
+ * LIVE prices, inside the caller's transaction, and reports - never silently
+ * drops - what could not be added and why (BR-RO3).
+ *
+ * A cart holding another restaurant's items is the same conflict as adding one
+ * item (BR-C3): refused unless `replace`, which clears it first. Lines of the
+ * same restaurant already in the cart stay, and identical lines merge.
+ *
+ * @param {{ restaurantId: string, lines: object[], addressId?: string|null }} order
+ */
+export async function reorderInto(customerUserId, order, { replace = false } = {}, trx) {
+  return withTransaction(async (t) => {
+    const restaurant = await restaurants.getRestaurantById(order.restaurantId, t);
+    // A deleted restaurant has no menu to rebuild from.
+    if (!restaurant) {
+      throw new ValidationError('RESTAURANT_UNAVAILABLE', {
+        details: [{ field: 'orderId', issue: 'This restaurant is no longer on FoodFlow.', reason: 'DELETED' }],
+      });
+    }
+
+    const cart = await getOrCreateCart(customerUserId, t);
+    const lineCount = await repo.countLines(cart.id, t);
+    if (lineCount > 0 && cart.restaurant_id !== restaurant.id) {
+      if (!replace) {
+        const current = await restaurants.getRestaurantById(cart.restaurant_id, t);
+        throw new ConflictError('CART_RESTAURANT_MISMATCH', {
+          details: [{
+            field: 'orderId',
+            issue: `Your cart is from "${current?.name}"; this order is from "${restaurant.name}".`,
+            currentRestaurant: { id: current?.id, name: current?.name, itemCount: lineCount },
+            requestedRestaurant: { id: restaurant.id, name: restaurant.name },
+          }],
+        });
+      }
+      await repo.clearLines(cart.id, t);
+      await repo.setDiscount(cart.id, null, t);
+    }
+
+    const { groupsByItem } = await menu.getOptionContext([...new Set(order.lines.map((l) => l.foodItemId).filter(Boolean))], [], t);
+    const notAdded = [];
+    const priceChanges = [];
+    let added = 0;
+
+    for (const line of order.lines) {
+      const report = { name: line.name, quantity: line.quantity };
+      let item = null;
+      try {
+        // A line whose item was hard-deleted has no id left at all.
+        if (!line.foodItemId) throw new NotFoundError('RESOURCE_NOT_FOUND');
+        item = await menu.assertItemOrderable(line.foodItemId, t);
+        if (item.restaurant_id !== restaurant.id) throw new NotFoundError('RESOURCE_NOT_FOUND');
+      } catch (err) {
+        if (err instanceof NotFoundError) notAdded.push({ ...report, reason: REORDER_REASONS.ITEM_REMOVED });
+        else if (err instanceof ValidationError) notAdded.push({ ...report, reason: REORDER_REASONS.ITEM_UNAVAILABLE });
+        else throw err;
+        continue;
+      }
+
+      const plan = planLine(line, groupsByItem.get(item.id) ?? []);
+      if (!plan.ok) {
+        notAdded.push({ ...report, reason: plan.reason, detail: plan.detail });
+        continue;
+      }
+
+      const note = menu.normalizeNote(line.notes);
+      const unitPrice = menu.unitPriceWith(item.price, plan.chosen);
+      // Live prices, always (BR-RO2); a change is reported, not hidden.
+      if (money.compare(unitPrice, line.unitPrice) !== 0) {
+        priceChanges.push({ name: item.name, before: money.format(line.unitPrice), now: unitPrice });
+      }
+      await repo.upsertLine(
+        { cartId: cart.id, foodItemId: item.id, quantity: Math.min(line.quantity, CART_ITEM_MAX_QTY),
+          notes: note, price: unitPrice, lineKey: menu.lineKeyOf(plan.optionIds, note), optionIds: plan.optionIds },
+        t,
+      );
+      added += 1;
+    }
+
+    // Nothing could be added: say so, and leave the cart exactly as it was.
+    if (added === 0) {
+      throw new ValidationError('NOTHING_TO_REORDER', {
+        details: notAdded.map((n) => ({ field: 'items', issue: `"${n.name}" cannot be ordered again.`, ...n })),
+      });
+    }
+    if (cart.restaurant_id !== restaurant.id) await repo.setRestaurant(cart.id, restaurant.id, t);
+
+    // Reported, not refused: the customer may wait for opening time or pick
+    // another address at checkout, where both are enforced anyway (BR-RO4).
+    const orderability = await restaurants.orderabilityFor(restaurant, t);
+    const address = (order.addressId && await users.getBrowsingAddress(customerUserId, order.addressId))
+      || await users.getBrowsingAddress(customerUserId);
+    const zone = address ? restaurants.checkDeliveryZone(restaurant, address) : null;
+
+    const refreshed = await repo.findActiveCart(customerUserId, t);
+    return {
+      cart: await buildCartView(refreshed, t),
+      notAdded,
+      priceChanges,
+      restaurant: {
+        id: restaurant.id,
+        name: restaurant.name,
+        isOrderable: orderability.isOrderable,
+        unavailableReason: orderability.isOrderable ? null : orderability.reason,
+        deliversToAddress: zone ? zone.deliversToAddress : null,
+        distanceKm: zone?.distanceKm ?? null,
+        radiusKm: zone?.radiusKm ?? null,
+      },
+    };
+  }, trx);
 }

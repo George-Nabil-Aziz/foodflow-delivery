@@ -4,5 +4,6 @@ export {
   revalidateLines,
   markConverted,
   getItemCount,
+  reorderInto,
 } from './cart.service.js';
 export { cartRouter } from './cart.routes.js';

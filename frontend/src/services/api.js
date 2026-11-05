@@ -58,6 +58,7 @@ export const orderApi = {
   get: (id) => http.get(`/orders/${id}`),
   status: (id) => http.get(`/orders/${id}/status`),
   tracking: (id) => http.get(`/orders/${id}/tracking`),
+  reorder: (id, { replace = false } = {}) => http.post(`/orders/${id}/reorder${replace ? '?replace=true' : ''}`),
   cancel: (id, body) => http.post(`/orders/${id}/cancel`, body ?? {}),
   // The gateway payment id is only a pointer; the server asks the gateway.
   confirmPayment: (id, providerPaymentId) => http.post(`/orders/${id}/payment/confirm`, { providerPaymentId }),

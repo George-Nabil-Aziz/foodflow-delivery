@@ -400,6 +400,8 @@ async function insertOrder(
       group_name_snapshot: o.groupName,
       option_name_snapshot: o.name,
       price_delta: o.priceDelta,
+      // Which live option it was, so "order again" can find it (spec-21).
+      option_id: o.optionId ?? null,
     }))),
     trx,
   );
@@ -751,4 +753,36 @@ export async function adminGetTracking(orderId) {
   const order = await repo.findById(orderId);
   if (!order) throw new NotFoundError('RESOURCE_NOT_FOUND');
   return trackingFor(order, { driverVisible: !['DELIVERED', 'CANCELLED'].includes(order.status) });
+}
+
+/* ----------------------------------------------------------------- reorder */
+
+/**
+ * "Order again" on one of the customer's past orders (spec-21). The order's
+ * own lines and snapshotted options go to the cart module, which rebuilds the
+ * cart against the live menu in this one transaction (BR-RO1).
+ */
+export async function reorder(customerUserId, orderId, { replace = false } = {}) {
+  return withTransaction(async (trx) => {
+    const order = await repo.findForCustomer(orderId, customerUserId, trx);
+    if (!order) throw new NotFoundError('RESOURCE_NOT_FOUND');
+    if (!['DELIVERED', 'CANCELLED'].includes(order.status)) {
+      throw new ConflictError('ORDER_NOT_REORDERABLE', {
+        details: [{ field: 'orderId', issue: `This order is ${order.status}.`, status: order.status }],
+      });
+    }
+    const items = await repo.listItems(orderId, trx);
+    return cart.reorderInto(customerUserId, {
+      restaurantId: order.restaurant_id,
+      addressId: order.delivery_address_id,
+      lines: items.map((i) => ({
+        foodItemId: i.food_item_id,
+        name: i.item_name_snapshot,
+        quantity: i.quantity,
+        unitPrice: i.unit_price,
+        notes: i.notes,
+        options: i.options,
+      })),
+    }, { replace }, trx);
+  });
 }

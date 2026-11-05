@@ -1,6 +1,6 @@
 import { defineStore } from 'pinia';
 import { computed, ref } from 'vue';
-import { cartApi } from '../services/api.js';
+import { cartApi, orderApi } from '../services/api.js';
 
 /**
  * Mirrors the server's cart. It computes NOTHING: totals, issues and
@@ -11,6 +11,8 @@ export const useCartStore = defineStore('cart', () => {
   const cart = ref(null);
   const loading = ref(false);
   const loaded = ref(false);
+  // What "order again" could not re-add, shown on the cart page until dismissed (spec-21).
+  const reorderReport = ref(null);
 
   const items = computed(() => cart.value?.items ?? []);
   const itemCount = computed(() => cart.value?.itemCount ?? 0);
@@ -87,6 +89,20 @@ export const useCartStore = defineStore('cart', () => {
     return apply(await cartApi.removeDiscount(), stamp);
   }
 
+  /** Rebuilds the cart from a past order; throws CART_RESTAURANT_MISMATCH like addItem. */
+  async function reorder(orderId, options) {
+    const stamp = nextStamp();
+    const envelope = await orderApi.reorder(orderId, options);
+    const { cart: rebuilt, ...report } = envelope.data;
+    apply({ data: rebuilt }, stamp);
+    reorderReport.value = report;
+    return report;
+  }
+
+  function dismissReorderReport() {
+    reorderReport.value = null;
+  }
+
   async function clear() {
     await cartApi.clear();
     return load();
@@ -95,6 +111,7 @@ export const useCartStore = defineStore('cart', () => {
   function reset() {
     cart.value = null;
     loaded.value = false;
+    reorderReport.value = null;
     // A response still in flight belongs to the signed-out session; bumping
     // the watermark past every issued request discards it on arrival.
     applied = issued;
@@ -103,6 +120,7 @@ export const useCartStore = defineStore('cart', () => {
   return {
     cart, loading, loaded, items, itemCount, restaurant, totals, discount, discountIssue, issues,
     canCheckout, meetsMinimum, minimumShortfall, isEmpty,
+    reorderReport, reorder, dismissReorderReport,
     load, addItem, updateQuantity, removeItem, applyDiscount, removeDiscount, clear, reset,
   };
 });

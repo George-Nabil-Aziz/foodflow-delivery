@@ -432,6 +432,7 @@ retries with `?replace=true`, which clears and rebinds in one transaction
 | GET | `/api/orders/:id` | C +own | Order detail with status timeline |
 | POST | `/api/orders/:id/cancel` | C +own | T2 / T4 |
 | GET | `/api/orders/:id/status` | C +own | Lightweight polling payload |
+| POST | `/api/orders/:id/reorder` | C +own | Order again: rebuilds the cart from a delivered or cancelled order at live prices; `?replace=true` for a cart of another restaurant. Returns `{ cart, notAdded, priceChanges, restaurant }`; 409 `ORDER_NOT_REORDERABLE` / `CART_RESTAURANT_MISMATCH`, 422 `NOTHING_TO_REORDER` (spec-21) |
 | GET | `/api/orders/:id/tracking` | C +own | Map data: restaurant, destination, and the driver's position only while `OUT_FOR_DELIVERY` (spec-20) |
 | POST | `/api/orders/:id/payment/confirm` | C +own | Card payment: `{ providerPaymentId }`, verified with the gateway (spec-11) |
 | POST | `/api/orders/:id/payment/simulate` | C +own | Fake provider only, never in production |

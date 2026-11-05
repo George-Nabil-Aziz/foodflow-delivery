@@ -244,6 +244,15 @@ FR-9.7 – FR-9.9 (driver creation, review moderation, stuck orders) are detaile
 ### FR-18 Delivery Zones — [spec-18](specs/spec-18-delivery-zones.md)
 - Each restaurant delivers within a radius of its location. Discovery tells a signed-in customer whether a restaurant delivers to their address, and checkout and admin placement refuse an address outside the zone.
 
+### FR-19 Delivery ETA — [spec-19](specs/spec-19-delivery-eta.md)
+- Every active order carries an estimated delivery time (preparation, pickup buffer and travel), recomputed at each status change and shown to the customer, the restaurant and the admin as a window.
+
+### FR-20 Live Driver Tracking — [spec-20](specs/spec-20-live-driver-tracking.md)
+- While an order is out for delivery the driver's app shares its position; only that order's customer sees it on a map (admins for active orders), and only the latest position is kept.
+
+### FR-21 Reorder — [spec-21](specs/spec-21-reorder.md)
+- A customer can order a past order again: the cart is rebuilt with the same items, options and notes at live prices, and anything that could not be re-added is reported with its reason.
+
 ---
 
 ## 6. Non-Functional Requirements
@@ -729,6 +738,9 @@ reviews → the restaurant's rating average updates.
 | [spec-16](specs/spec-16-favourites.md) | Favourites | story-16 |
 | [spec-17](specs/spec-17-restaurant-analytics.md) | Restaurant Analytics | story-17 |
 | [spec-18](specs/spec-18-delivery-zones.md) | Delivery Zones | story-18 |
+| [spec-19](specs/spec-19-delivery-eta.md) | Delivery ETA | story-19 |
+| [spec-20](specs/spec-20-live-driver-tracking.md) | Live Driver Tracking | story-20 |
+| [spec-21](specs/spec-21-reorder.md) | Reorder | story-21 |
 
 ## 19. Stories Index
 

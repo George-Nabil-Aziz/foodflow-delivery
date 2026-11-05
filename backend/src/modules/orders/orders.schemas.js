@@ -35,3 +35,8 @@ export const restaurantOrdersQuery = paginationQuery.extend({
   scope: z.enum(['active', 'history']).default('active'),
   status: z.enum(ORDER_STATUSES).optional(),
 });
+
+/** `?replace=true` empties a cart of another restaurant first, as for add-to-cart (spec-21). */
+export const reorderQuery = z.object({
+  replace: z.enum(['true', 'false']).default('false').transform((v) => v === 'true'),
+});

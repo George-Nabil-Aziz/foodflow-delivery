@@ -20,6 +20,7 @@ import StarRating from '../../components/shared/StarRating.vue';
 import OrderTimeline from '../../components/customer/OrderTimeline.vue';
 import DeliveryEta from '../../components/shared/DeliveryEta.vue';
 import DriverTrackingCard from '../../components/customer/DriverTrackingCard.vue';
+import OrderAgainButton from '../../components/customer/OrderAgainButton.vue';
 import { locale, t } from '../../i18n/index.js';
 
 const route = useRoute();
@@ -161,7 +162,10 @@ async function submitReview() {
             {{ order.restaurant.name }} &middot; {{ t('placed {date}', { date: formatDateTime(order.placedAt) }) }}
           </p>
         </div>
-        <StatusBadge :status="displayStatus" />
+        <div class="flex items-center gap-2">
+          <OrderAgainButton v-if="isTerminal(displayStatus)" :order-id="order.id" />
+          <StatusBadge :status="displayStatus" />
+        </div>
       </div>
 
       <div class="mt-5 grid gap-6 lg:grid-cols-3">
