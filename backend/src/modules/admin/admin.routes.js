@@ -17,6 +17,7 @@ import { platformStats } from './stats.service.js';
 import { lineKeyOf } from '../menu/index.js';
 import { adminPromotionsQuery } from '../promotions/index.js';
 import { adminCreditSchema } from '../wallet/index.js';
+import { adminComplaintsQuery, resolveComplaintSchema, rejectComplaintSchema } from '../complaints/index.js';
 
 /** Reason is mandatory on every destructive action (BR-AD5, FR-9.4). */
 const reasonSchema = z.object({
@@ -323,6 +324,38 @@ adminRouter.post(
 adminRouter.post('/payments/:id/refund', validate({ params: idParam }), asyncHandler(async (req, res) => {
   res.json(ok(await service.retryRefund(req.user.id, req.validated.params.id), { requestId: req.id }));
 }));
+
+/* ------------------------------------------------------------- complaints */
+
+// The complaints queue (spec-25): OPEN -> IN_REVIEW -> RESOLVED | REJECTED, audited.
+adminRouter.get('/complaints', validate({ query: adminComplaintsQuery }), asyncHandler(async (req, res) => {
+  const { data, meta } = await service.listComplaints(req.validated.query);
+  res.json(ok(data, { requestId: req.id, ...meta }));
+}));
+
+adminRouter.get('/complaints/:id', validate({ params: idParam }), asyncHandler(async (req, res) => {
+  res.json(ok(await service.getComplaint(req.validated.params.id), { requestId: req.id }));
+}));
+
+adminRouter.post('/complaints/:id/review', validate({ params: idParam }), asyncHandler(async (req, res) => {
+  res.json(ok(await service.reviewComplaint(req.user.id, req.validated.params.id), { requestId: req.id }));
+}));
+
+adminRouter.post(
+  '/complaints/:id/resolve',
+  validate({ params: idParam, body: resolveComplaintSchema }),
+  asyncHandler(async (req, res) => {
+    res.json(ok(await service.resolveComplaint(req.user.id, req.validated.params.id, req.validated.body), { requestId: req.id }));
+  }),
+);
+
+adminRouter.post(
+  '/complaints/:id/reject',
+  validate({ params: idParam, body: rejectComplaintSchema }),
+  asyncHandler(async (req, res) => {
+    res.json(ok(await service.rejectComplaint(req.user.id, req.validated.params.id, req.validated.body), { requestId: req.id }));
+  }),
+);
 
 /* ---------------------------------------------------------------- wallets */
 

@@ -760,6 +760,20 @@ when there are no reviews.
 
 ---
 
+## 10c. Complaints — `/api/complaints` (spec-25)
+
+| Method | Route | Auth | Purpose |
+|--------|-------|------|---------|
+| POST | `/api/complaints` | C +own order | `{ orderId, category, description, orderItemIds? }`; a DELIVERED or CANCELLED order, within 72 h, once. 409 `COMPLAINT_NOT_ALLOWED` / `COMPLAINT_WINDOW_CLOSED` / `COMPLAINT_ALREADY_EXISTS` |
+| GET | `/api/complaints`, `/api/complaints/:id` | C +own | The customer's complaints with status, reply and refund |
+| GET | `/api/restaurant/complaints`, `/:id` | R +own | Read-only; customer first name only |
+| GET | `/api/admin/complaints`, `/:id` | A | Queue: `?status&category&restaurantId&q` |
+| POST | `/api/admin/complaints/:id/review` | A | `OPEN → IN_REVIEW`, audited |
+| POST | `/api/admin/complaints/:id/resolve` | A | `{ reply, refundAmount? }` (≤ order total, to the wallet), audited; notifies the customer |
+| POST | `/api/admin/complaints/:id/reject` | A | `{ reply }`, audited; notifies the customer |
+
+Out-of-order steps are 409 `INVALID_COMPLAINT_TRANSITION`.
+
 ## 10b. Wallet — `/api/wallet` (spec-24)
 
 | Method | Route | Auth | Purpose |

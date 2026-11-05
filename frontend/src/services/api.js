@@ -67,6 +67,12 @@ export const orderApi = {
   simulatePayment: (id) => http.post(`/orders/${id}/payment/simulate`),
 };
 
+export const complaintApi = {
+  open: (body) => http.post('/complaints', body),
+  list: (params) => http.get('/complaints', { params }),
+  get: (id) => http.get(`/complaints/${id}`),
+};
+
 export const walletApi = {
   summary: () => http.get('/wallet'),
   entries: (params) => http.get('/wallet/entries', { params }),
@@ -121,6 +127,7 @@ export const restaurantApi = {
   order: (id) => http.get(`/restaurant/orders/${id}`),
   orderAction: (id, action, body) => http.post(`/restaurant/orders/${id}/${action}`, body ?? {}),
   reviews: (params) => http.get('/restaurant/reviews', { params }),
+  complaints: (params) => http.get('/restaurant/complaints', { params }),
   promotions: (params) => http.get('/restaurant/promotions', { params }),
   promotion: (id) => http.get(`/restaurant/promotions/${id}`),
   createPromotion: (body) => http.post('/restaurant/promotions', body),
@@ -190,5 +197,9 @@ export const adminApi = {
   promotions: (params) => http.get('/admin/promotions', { params }),
   deactivatePromotion: (id, reason) => http.post(`/admin/promotions/${id}/deactivate`, { reason }),
   customerWallet: (id) => http.get(`/admin/users/${id}/wallet`),
+  complaints: (params) => http.get('/admin/complaints', { params }),
+  reviewComplaint: (id) => http.post(`/admin/complaints/${id}/review`, {}),
+  resolveComplaint: (id, body) => http.post(`/admin/complaints/${id}/resolve`, body),
+  rejectComplaint: (id, body) => http.post(`/admin/complaints/${id}/reject`, body),
   creditWallet: (id, body) => http.post(`/admin/users/${id}/wallet/credits`, body),
 };

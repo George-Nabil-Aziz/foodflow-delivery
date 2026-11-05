@@ -15,6 +15,7 @@ import { eventsRouter } from './modules/events/index.js';
 import { favouritesRouter } from './modules/favourites/index.js';
 import { paymentsRouter } from './modules/payments/index.js';
 import { walletRouter } from './modules/wallet/index.js';
+import { complaintsRouter } from './modules/complaints/index.js';
 
 export const apiRouter = Router();
 
@@ -52,3 +53,4 @@ apiRouter.use('/events', eventsRouter);
 apiRouter.use('/payments', paymentsRouter);
 apiRouter.use('/favourites', favouritesRouter);
 apiRouter.use('/wallet', walletRouter);
+apiRouter.use('/complaints', complaintsRouter);

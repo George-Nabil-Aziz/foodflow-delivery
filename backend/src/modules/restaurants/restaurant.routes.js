@@ -19,6 +19,8 @@ import {
   promotionsController as rawPromotionsCtrl, promotionSchema, promotionActiveSchema, ownerPromotionsQuery,
 } from '../promotions/index.js';
 const promotionsCtrl = wrapAll(rawPromotionsCtrl);
+import { complaintsController as rawComplaintsCtrl, complaintsQuery } from '../complaints/index.js';
+const complaintsCtrl = wrapAll(rawComplaintsCtrl);
 import {
   updateRestaurantSchema,
   replaceHoursSchema,
@@ -157,6 +159,10 @@ restaurantRouter.use(requireApprovedRestaurant);
 
 restaurantRouter.get('/stats', ctrl.getStats);
 restaurantRouter.get('/analytics', validate({ query: analyticsQuery }), analyticsCtrl.get);
+
+// Complaints about this restaurant's orders (spec-25): read-only.
+restaurantRouter.get('/complaints', validate({ query: complaintsQuery }), complaintsCtrl.listForRestaurant);
+restaurantRouter.get('/complaints/:id', validate({ params: idParam }), complaintsCtrl.getForRestaurant);
 
 // Promotions (spec-22): the owner's own offers, priced automatically.
 restaurantRouter.get('/promotions', validate({ query: ownerPromotionsQuery }), promotionsCtrl.list);

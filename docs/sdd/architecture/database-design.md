@@ -487,6 +487,16 @@ row is locked and updated in the same transaction as each entry (BR-WL1).
 `orders.wallet_amount` (`0 ≤ wallet_amount ≤ total_amount`) is the part paid
 from the wallet; the card or the driver takes `total_amount − wallet_amount`.
 
+### `complaints`, `complaint_items` (spec-25)
+`complaints`: `order_id` → `orders(id)` (**unique**: one per order), `customer_user_id`,
+`restaurant_id`, `category` (`MISSING_ITEM`/`WRONG_ITEM`/`QUALITY`/`LATE`/`OTHER`),
+`description`, `status` (`OPEN`/`IN_REVIEW`/`RESOLVED`/`REJECTED`), `admin_reply`,
+`refund_amount ≥ 0` (only on `RESOLVED`), `handled_by`, `reviewed_at`, `answered_at`.
+`chk_complaints_answer` requires a reply once answered. Indexes for the queue
+`(status, created_at)`, the customer and the restaurant. `complaint_items`
+(`complaint_id`, `order_item_id`) names the lines a complaint concerns. A refund
+is a `COMPLAINT_REFUND` wallet entry written in the same transaction.
+
 ### `order_status_events`
 Append-only audit (FR-6.4). `order_id` `ON DELETE CASCADE`, `from_status`
 (nullable for the creation event), `to_status`, `actor_user_id` (nullable for
@@ -647,6 +657,7 @@ Knex migrations, one per logical change, named
 24. `023_wallets` (spec-24): `wallets`, `wallet_entries` with the append-only trigger
 25. `024_loyalty_points` (spec-24): `wallets.points`, `loyalty_entries` (append-only, one `EARNED` per order)
 26. `025_order_wallet_amount` (spec-24): `orders.wallet_amount` and `chk_orders_wallet`
+27. `026_complaints` (spec-25): `complaints` (unique per order, workflow and refund checks) and `complaint_items`
 
 Migrations never contain business logic and are never edited after being applied
 to a shared environment — corrections ship as new migrations.

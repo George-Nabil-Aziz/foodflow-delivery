@@ -21,6 +21,7 @@ export const adminRoutes = [
       { path: 'drivers/new', name: 'admin-driver-new', meta, component: () => import('../views/admin/DriverCreateView.vue') },
       { path: 'orders', name: 'admin-orders', meta, component: () => import('../views/admin/OrdersView.vue') },
       { path: 'orders/new', name: 'admin-order-new', meta, component: () => import('../views/admin/OrderCreateView.vue') },
+      { path: 'complaints', name: 'admin-complaints', meta, component: () => import('../views/admin/ComplaintsView.vue') },
       { path: 'promotions', name: 'admin-promotions', meta, component: () => import('../views/admin/PromotionsView.vue') },
       { path: 'discount-codes', name: 'admin-discount-codes', meta, component: () => import('../views/admin/DiscountCodesView.vue') },
       { path: 'discount-codes/new', name: 'admin-discount-code-new', meta, component: () => import('../views/admin/DiscountCodeFormView.vue') },

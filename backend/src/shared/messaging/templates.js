@@ -20,6 +20,8 @@ export const TEMPLATES = Object.freeze({
   NEW_OFFER: { recipient: 'USER', channels: ['IN_APP'], dedupe: false },
   DRIVER_CREATED: { recipient: 'USER', channels: ['EMAIL'], dedupe: false },
   ACCOUNT_CREATED: { recipient: 'USER', channels: ['EMAIL'], dedupe: false },
+  // Support answered the customer's complaint (spec-25): one per order.
+  COMPLAINT_ANSWERED: { recipient: 'ORDER_CUSTOMER', channels: ['EMAIL'], dedupe: true },
 });
 
 export const LANGUAGES = Object.freeze(['en', 'ar']);
@@ -39,6 +41,11 @@ export function escapeHtml(value) {
 const ROLE_LABEL = {
   en: { CUSTOMER: 'customer', RESTAURANT: 'restaurant owner', ADMIN: 'administrator', DRIVER: 'driver' },
   ar: { CUSTOMER: 'عميل', RESTAURANT: 'صاحب مطعم', ADMIN: 'مسؤول', DRIVER: 'سائق' },
+};
+
+const OUTCOME_LABEL = {
+  en: { RESOLVED: 'resolved', REJECTED: 'not upheld' },
+  ar: { RESOLVED: 'تمت تسويتها', REJECTED: 'لم يتم قبولها' },
 };
 
 const REASON_LABEL = {
@@ -141,6 +148,28 @@ const COPY = {
       sms: `${BRAND}: تم إنشاء حساب السائق الخاص بك. اطلب بيانات الدخول من المسؤول.`,
     }),
   },
+  COMPLAINT_ANSWERED: {
+    en: (d) => ({
+      subject: `Your complaint about order #${d.orderNumber}`,
+      lines: [
+        `Hi ${d.name},`,
+        `Your complaint about order #${d.orderNumber} has been ${d.outcome}.`,
+        ...(d.reply ? [`Our reply: ${d.reply}`] : []),
+        ...(d.refund ? [`${d.refund} EGP has been added to your FoodFlow wallet.`] : []),
+      ],
+      sms: `${BRAND}: your complaint about order #${d.orderNumber} has been answered.`,
+    }),
+    ar: (d) => ({
+      subject: `شكواك بخصوص الطلب رقم ${d.orderNumber}`,
+      lines: [
+        `مرحباً ${d.name}،`,
+        `شكواك بخصوص الطلب رقم ${d.orderNumber} ${d.outcome}.`,
+        ...(d.reply ? [`ردنا: ${d.reply}`] : []),
+        ...(d.refund ? [`تمت إضافة ${d.refund} ج.م إلى محفظتك في FoodFlow.`] : []),
+      ],
+      sms: `${BRAND}: تم الرد على شكواك بخصوص الطلب رقم ${d.orderNumber}.`,
+    }),
+  },
   ACCOUNT_CREATED: {
     en: (d) => ({
       subject: `Welcome to ${BRAND}`,
@@ -181,6 +210,10 @@ export function render(template, channel, payload = {}, recipient = {}) {
     total: payload.total ?? '',
     reason: payload.reason ? (REASON_LABEL[lang][payload.reason] ?? '') : '',
     role: ROLE_LABEL[lang][payload.role] ?? payload.role ?? '',
+    outcome: OUTCOME_LABEL[lang][payload.outcome] ?? '',
+    // Free text from support, as written; escaped for HTML below like every line.
+    reply: payload.reply ?? '',
+    refund: payload.refund && Number(payload.refund) > 0 ? payload.refund : '',
   };
   const { subject, lines, sms } = copy(d);
 

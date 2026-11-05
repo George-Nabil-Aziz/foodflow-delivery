@@ -16,6 +16,7 @@ import * as orders from '../orders/index.js';
 import * as discounts from '../discounts/index.js';
 import * as promotions from '../promotions/index.js';
 import * as wallet from '../wallet/index.js';
+import * as complaints from '../complaints/index.js';
 import * as delivery from '../delivery/index.js';
 import * as payments from '../payments/index.js';
 import * as reviews from '../reviews/index.js';
@@ -700,6 +701,50 @@ export async function deleteDiscountCode(adminUserId, id, { reason }) {
     );
     return { id, deleted: true };
   });
+}
+
+/* ------------------------------------------------------------- complaints */
+
+export const listComplaints = complaints.adminList;
+export const getComplaint = (id) => complaints.adminGet(id);
+
+/** Each step is audited in its own transaction with the change (spec-25 BR-CP6). */
+async function complaintStep(adminUserId, id, action, run) {
+  return withTransaction(async (trx) => {
+    const updated = await run(trx);
+    await audit(
+      { adminUserId, action, entityType: 'complaint', entityId: id,
+        metadata: { orderId: updated.order.id, status: updated.status, refundAmount: updated.refundAmount } },
+      trx,
+    );
+    return updated;
+  });
+}
+
+/** Tells the customer, in their language, after the answer committed. */
+async function notifyAnswered(complaint) {
+  await notify({
+    template: 'COMPLAINT_ANSWERED',
+    payload: {
+      orderId: complaint.order.id, orderNumber: complaint.order.orderNumber,
+      outcome: complaint.status, reply: complaint.reply, refund: complaint.refundAmount,
+    },
+  });
+}
+
+export const reviewComplaint = (adminUserId, id) =>
+  complaintStep(adminUserId, id, 'COMPLAINT_IN_REVIEW', (trx) => complaints.startReview(adminUserId, id, trx));
+
+export async function resolveComplaint(adminUserId, id, input) {
+  const resolved = await complaintStep(adminUserId, id, 'COMPLAINT_RESOLVED', (trx) => complaints.resolve(adminUserId, id, input, trx));
+  await notifyAnswered(resolved);
+  return resolved;
+}
+
+export async function rejectComplaint(adminUserId, id, input) {
+  const rejected = await complaintStep(adminUserId, id, 'COMPLAINT_REJECTED', (trx) => complaints.reject(adminUserId, id, input, trx));
+  await notifyAnswered(rejected);
+  return rejected;
 }
 
 /* ---------------------------------------------------------------- wallets */

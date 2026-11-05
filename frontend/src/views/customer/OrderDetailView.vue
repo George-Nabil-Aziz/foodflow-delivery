@@ -22,6 +22,7 @@ import OrderTimeline from '../../components/customer/OrderTimeline.vue';
 import DeliveryEta from '../../components/shared/DeliveryEta.vue';
 import DriverTrackingCard from '../../components/customer/DriverTrackingCard.vue';
 import OrderAgainButton from '../../components/customer/OrderAgainButton.vue';
+import ComplaintDialog from '../../components/customer/ComplaintDialog.vue';
 import { locale, t } from '../../i18n/index.js';
 
 const route = useRoute();
@@ -105,6 +106,13 @@ const needsPayment = computed(
 );
 
 const canCancel = computed(() => canCustomerCancel(displayStatus.value));
+
+// Report a problem (spec-25): for 72 hours after delivery or cancellation.
+const complaintOpen = ref(false);
+const canComplain = computed(() => {
+  const at = order.value?.deliveredAt ?? order.value?.cancelledAt;
+  return isTerminal(displayStatus.value) && at && Date.now() - new Date(at).getTime() <= 72 * 3_600_000;
+});
 const canReview = computed(() => displayStatus.value === 'DELIVERED' && order.value?.canReview);
 
 /**
@@ -165,6 +173,9 @@ async function submitReview() {
         </div>
         <div class="flex items-center gap-2">
           <OrderAgainButton v-if="isTerminal(displayStatus)" :order-id="order.id" />
+          <AppButton v-if="canComplain" variant="secondary" size="sm" data-testid="report-problem" @click="complaintOpen = true">
+            {{ t('Report a problem') }}
+          </AppButton>
           <StatusBadge :status="displayStatus" />
         </div>
       </div>
@@ -315,6 +326,8 @@ async function submitReview() {
           </div>
         </aside>
       </div>
+
+      <ComplaintDialog :open="complaintOpen" :order="order" @close="complaintOpen = false" />
 
       <RouterLink to="/orders" class="action-link mt-6 inline-block text-sm text-brand-700 hover:underline">
         {{ t('Back to my orders') }}

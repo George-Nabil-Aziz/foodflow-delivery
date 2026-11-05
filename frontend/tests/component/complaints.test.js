@@ -1,0 +1,93 @@
+import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { mount, flushPromises } from '@vue/test-utils';
+import { setActivePinia, createPinia } from 'pinia';
+import { adminApi, complaintApi } from '@/services/api.js';
+import ComplaintDialog from '@/components/customer/ComplaintDialog.vue';
+import ComplaintCard from '@/components/shared/ComplaintCard.vue';
+import AdminComplaintsView from '@/views/admin/ComplaintsView.vue';
+import { setLocale } from '@/i18n/index.js';
+
+const push = vi.fn();
+vi.mock('vue-router', () => ({
+  useRouter: () => ({ push }),
+  RouterLink: { props: ['to'], template: '<a><slot /></a>' },
+}));
+
+beforeEach(() => {
+  setActivePinia(createPinia());
+  vi.restoreAllMocks();
+  push.mockClear();
+  setLocale('en');
+});
+
+const order = { id: 'o1', items: [{ id: 'l1', name: 'Lentil Soup', quantity: 1 }, { id: 'l2', name: 'Mixed Grill', quantity: 2 }] };
+const complaint = (overrides = {}) => ({
+  id: 'c1', order: { id: 'o1', orderNumber: 'FF-1', totalAmount: '164.76' }, restaurant: { id: 'r1', name: 'Olive Grill' },
+  category: 'MISSING_ITEM', description: 'The soup was not in the bag.', items: [{ id: 'l1', name: 'Lentil Soup', quantity: 1 }],
+  status: 'OPEN', reply: null, refundAmount: '0.00', createdAt: '2026-11-05T10:00:00Z',
+  customer: { id: 'u1', fullName: 'Mona Adel' }, ...overrides,
+});
+
+/** spec-25 FR-25.1 */
+describe('reporting a problem', () => {
+  it('sends the category, the description and the chosen lines', async () => {
+    const send = vi.spyOn(complaintApi, 'open').mockResolvedValue({ data: complaint() });
+    const wrapper = mount(ComplaintDialog, { props: { open: false, order } });
+    await wrapper.setProps({ open: true });
+    await wrapper.find('input[value="l1"]').setValue(true);
+    await wrapper.find('#complaint-description').setValue('The soup was not in the bag.');
+    await wrapper.find('form').trigger('submit');
+    await flushPromises();
+    expect(send).toHaveBeenCalledWith({
+      orderId: 'o1', category: 'MISSING_ITEM', description: 'The soup was not in the bag.', orderItemIds: ['l1'],
+    });
+    expect(push).toHaveBeenCalledWith({ name: 'complaints' });
+  });
+
+  it('explains a second complaint about the same order', async () => {
+    vi.spyOn(complaintApi, 'open').mockRejectedValue({ code: 'COMPLAINT_ALREADY_EXISTS' });
+    const wrapper = mount(ComplaintDialog, { props: { open: false, order } });
+    await wrapper.setProps({ open: true });
+    await wrapper.find('#complaint-description').setValue('Still missing the soup.');
+    await wrapper.find('form').trigger('submit');
+    await flushPromises();
+    expect(wrapper.text()).toContain('already reported a problem');
+  });
+});
+
+describe('ComplaintCard', () => {
+  it('shows the reply and the wallet refund, in Arabic too', () => {
+    setLocale('ar');
+    const wrapper = mount(ComplaintCard, {
+      props: { complaint: complaint({ status: 'RESOLVED', reply: 'Sorry - refunded.', refundAmount: '18.00' }) },
+    });
+    expect(wrapper.text()).toContain('تمت التسوية');
+    expect(wrapper.text()).toContain('Sorry - refunded.');
+    expect(wrapper.text()).toContain('المحفظة');
+  });
+});
+
+/** spec-25 FR-25.5 */
+describe('the admin queue', () => {
+  it('resolves an in-review complaint with a reply and a refund', async () => {
+    vi.spyOn(adminApi, 'complaints').mockResolvedValue({ data: [complaint({ status: 'IN_REVIEW' })], meta: {} });
+    const resolve = vi.spyOn(adminApi, 'resolveComplaint').mockResolvedValue({ data: {} });
+    const wrapper = mount(AdminComplaintsView);
+    await flushPromises();
+    await wrapper.findAll('button').find((b) => b.text() === 'Resolve').trigger('click');
+    await wrapper.find('#reply-c1').setValue('Sorry - refunded.');
+    await wrapper.find('#refund-c1').setValue('18');
+    await wrapper.find('[data-testid="complaint-answer"]').trigger('submit');
+    await flushPromises();
+    expect(resolve).toHaveBeenCalledWith('c1', { reply: 'Sorry - refunded.', refundAmount: '18' });
+  });
+
+  it('starts the review of an open complaint', async () => {
+    vi.spyOn(adminApi, 'complaints').mockResolvedValue({ data: [complaint()], meta: {} });
+    const review = vi.spyOn(adminApi, 'reviewComplaint').mockResolvedValue({ data: {} });
+    const wrapper = mount(AdminComplaintsView);
+    await flushPromises();
+    await wrapper.findAll('button').find((b) => b.text() === 'Start review').trigger('click');
+    expect(review).toHaveBeenCalledWith('c1');
+  });
+});

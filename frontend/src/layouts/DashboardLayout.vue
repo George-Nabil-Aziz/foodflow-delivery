@@ -33,6 +33,7 @@ const NAV = {
     { to: { name: 'orders' }, label: 'My orders', always: true },
     { to: { name: 'favourites' }, label: 'Favourites', always: true },
     { to: { name: 'wallet' }, label: 'Wallet', always: true },
+    { to: { name: 'complaints' }, label: 'Complaints', always: true },
     { to: { name: 'cart' }, label: 'Cart', always: true, also: ['checkout'], showsCart: true },
     { to: { name: 'profile' }, label: 'Profile', always: true },
     { to: { name: 'addresses' }, label: 'Addresses', always: true },
@@ -43,6 +44,7 @@ const NAV = {
     { to: { name: 'restaurant-orders' }, label: 'Orders' },
     { to: { name: 'restaurant-menu' }, label: 'Menu items' },
     { to: { name: 'restaurant-categories' }, label: 'Categories' },
+    { to: { name: 'restaurant-complaints' }, label: 'Complaints' },
     { to: { name: 'restaurant-promotions' }, label: 'Promotions', also: ['restaurant-promotion-new', 'restaurant-promotion-edit'] },
     { to: { name: 'restaurant-analytics' }, label: 'Analytics' },
     { to: { name: 'restaurant-profile' }, label: 'Profile', always: true },
@@ -64,6 +66,7 @@ const NAV = {
     { to: { name: 'admin-orders' }, label: 'Orders', always: true },
     { to: { name: 'admin-discount-codes' }, label: 'Discount codes', always: true },
     { to: { name: 'admin-promotions' }, label: 'Promotions', always: true },
+    { to: { name: 'admin-complaints' }, label: 'Complaints', always: true },
     { to: { name: 'admin-reviews' }, label: 'Reviews', always: true },
   ],
 };
