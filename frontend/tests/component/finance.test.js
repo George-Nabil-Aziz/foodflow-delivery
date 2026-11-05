@@ -52,6 +52,8 @@ describe('the admin finance report', () => {
     const exportSpy = vi.spyOn(adminApi, 'financeExport').mockResolvedValue(new Blob(['a,b\r\n']));
     URL.createObjectURL = vi.fn(() => 'blob:x');
     URL.revokeObjectURL = vi.fn();
+    // jsdom cannot follow a download link; the click itself is all that matters here.
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
     const wrapper = mount(FinanceReportView);
     await flushPromises();
     await wrapper.findAll('button').find((b) => b.text() === 'Export CSV').trigger('click');

@@ -268,7 +268,7 @@ async function placeOrder() {
 
           <DiscountCodeField id="checkout-discount-code" />
           <p v-if="cart.discount?.outranked" class="mt-2 text-sm text-slate-700" role="status">
-            {{ t('Your code {code} is not used: the restaurant's promotion saves you more.', { code: cart.discount.code }) }}
+            {{ t("Your code {code} is not used: the restaurant's promotion saves you more.", { code: cart.discount.code }) }}
           </p>
 
           <p v-if="checkoutError" class="mt-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800" role="alert">

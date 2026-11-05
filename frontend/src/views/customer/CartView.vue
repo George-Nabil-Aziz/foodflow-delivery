@@ -168,7 +168,7 @@ async function remove(item) {
 
           <DiscountCodeField id="cart-discount-code" />
           <p v-if="cart.discount?.outranked" class="mt-2 text-sm text-slate-700" role="status">
-            {{ t('Your code {code} is not used: the restaurant's promotion saves you more.', { code: cart.discount.code }) }}
+            {{ t("Your code {code} is not used: the restaurant's promotion saves you more.", { code: cart.discount.code }) }}
           </p>
 
           <AppButton class="mt-4 w-full" :disabled="!cart.canCheckout"
