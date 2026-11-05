@@ -327,6 +327,7 @@ BOOLEAN`.
 `approved_at`, `approved_by_user_id`.
 
 - `idx_drivers_dispatch (status, availability)` — the dispatch hot path (BR-D2).
+- `current_latitude`/`current_longitude`/`location_updated_at` hold the **latest** position only. Live tracking (spec-20) overwrites them about every 10 s while an order is out for delivery; no position history is stored anywhere (BR-LT5). Spec-20 needs no migration.
 
 ### `menu_categories`
 `restaurant_id` → `restaurants(id)` `ON DELETE CASCADE`. `name`, `description`,

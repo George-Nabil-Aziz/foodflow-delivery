@@ -57,6 +57,7 @@ export const orderApi = {
   list: (params) => http.get('/orders', { params }),
   get: (id) => http.get(`/orders/${id}`),
   status: (id) => http.get(`/orders/${id}/status`),
+  tracking: (id) => http.get(`/orders/${id}/tracking`),
   cancel: (id, body) => http.post(`/orders/${id}/cancel`, body ?? {}),
   // The gateway payment id is only a pointer; the server asks the gateway.
   confirmPayment: (id, providerPaymentId) => http.post(`/orders/${id}/payment/confirm`, { providerPaymentId }),
@@ -125,6 +126,7 @@ export const driverApi = {
   delivery: (orderId) => http.get(`/driver/deliveries/${orderId}`),
   pickUp: (orderId) => http.post(`/driver/deliveries/${orderId}/pick-up`),
   deliver: (orderId) => http.post(`/driver/deliveries/${orderId}/deliver`),
+  shareLocation: (orderId, body) => http.post(`/driver/deliveries/${orderId}/location`, body),
   reviews: () => http.get('/driver/reviews'),
 };
 
@@ -153,6 +155,7 @@ export const adminApi = {
   restoreRestaurant: (id) => http.post(`/admin/restaurants/${id}/restore`, {}),
   orders: (params) => http.get('/admin/orders', { params }),
   order: (id) => http.get(`/admin/orders/${id}`),
+  orderTracking: (id) => http.get(`/admin/orders/${id}/tracking`),
   unassigned: () => http.get('/admin/orders/unassigned'),
   stuck: () => http.get('/admin/orders/stuck'),
   refundPayment: (paymentId) => http.post(`/admin/payments/${paymentId}/refund`, {}),

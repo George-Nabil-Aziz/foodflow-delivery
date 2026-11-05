@@ -33,6 +33,7 @@ export const CODES = {
   OFFER_NO_LONGER_AVAILABLE: 409,
   PAYMENT_NOT_REFUNDABLE: 409,
   OPTION_GROUP_UNSATISFIABLE: 409,
+  TRACKING_NOT_ACTIVE: 409,
   CONFLICT: 409,
   // 422
   VALIDATION_ERROR: 422,
@@ -87,6 +88,7 @@ export const PUBLIC_MESSAGES = {
   OFFER_NO_LONGER_AVAILABLE: 'This delivery offer is no longer available.',
   PAYMENT_NOT_REFUNDABLE: 'This payment cannot be refunded in its current state.',
   OPTION_GROUP_UNSATISFIABLE: 'Removing this option would leave customers unable to order the item.',
+  TRACKING_NOT_ACTIVE: 'Location is shared only while the order is out for delivery.',
   CONFLICT: 'The request conflicts with the current state.',
   VALIDATION_ERROR: 'Some of the submitted values are not valid.',
   CART_EMPTY: 'Your cart is empty.',

@@ -17,6 +17,13 @@ export const availabilitySchema = z.object({
 
 export const locationSchema = z.object({ latitude, longitude });
 
+/** Live tracking (spec-20): real numbers only. No coercion, so an empty field
+ *  cannot turn into 0,0 off the coast of Africa. */
+export const trackingLocationSchema = z.object({
+  latitude: z.number().finite().min(-90).max(90),
+  longitude: z.number().finite().min(-180).max(180),
+});
+
 export const declineSchema = z.object({ reason: optionalTrimmed(200) });
 
 export const offerParam = z.object({ id: uuid });

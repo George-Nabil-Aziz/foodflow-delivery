@@ -21,6 +21,10 @@ export async function getStatus(req, res) {
   res.json(ok(await service.getCustomerOrderStatus(req.user.id, req.validated.params.id), { requestId: req.id }));
 }
 
+export async function getTracking(req, res) {
+  res.json(ok(await service.getCustomerTracking(req.user.id, req.validated.params.id), { requestId: req.id }));
+}
+
 export async function cancelMine(req, res) {
   const order = await service.cancelByCustomer(req.user.id, req.validated.params.id, req.validated.body);
   res.json(ok(order, { requestId: req.id }));

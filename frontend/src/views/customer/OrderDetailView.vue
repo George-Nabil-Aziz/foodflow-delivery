@@ -19,6 +19,7 @@ import PaymentForm from '../../components/customer/PaymentForm.vue';
 import StarRating from '../../components/shared/StarRating.vue';
 import OrderTimeline from '../../components/customer/OrderTimeline.vue';
 import DeliveryEta from '../../components/shared/DeliveryEta.vue';
+import DriverTrackingCard from '../../components/customer/DriverTrackingCard.vue';
 import { locale, t } from '../../i18n/index.js';
 
 const route = useRoute();
@@ -228,6 +229,9 @@ async function submitReview() {
               }) }}
             </p>
           </div>
+
+          <!-- The driver's position exists for the customer only while out for delivery (spec-20). -->
+          <DriverTrackingCard v-if="displayStatus === 'OUT_FOR_DELIVERY'" :order-id="order.id" />
 
           <div v-if="canReview" class="card p-4">
             <h2 class="font-semibold text-slate-900">{{ t('Rate your order') }}</h2>

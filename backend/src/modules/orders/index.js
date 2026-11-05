@@ -20,6 +20,9 @@ export {
   listStuck,
   systemCancelStale,
   publishOrderEvent,
+  refreshDeliveryEta,
+  getCustomerTracking,
+  adminGetTracking,
 } from './orders.service.js';
 
 export { listItems as listOrderItems } from './orders.repository.js';

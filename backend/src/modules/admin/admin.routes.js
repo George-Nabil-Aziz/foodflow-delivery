@@ -303,6 +303,11 @@ adminRouter.get('/orders/:id', validate({ params: idParam }), asyncHandler(async
   res.json(ok(await service.getOrder(req.validated.params.id), { requestId: req.id }));
 }));
 
+// The driver's position for an active order (spec-20 BR-LT3).
+adminRouter.get('/orders/:id/tracking', validate({ params: idParam }), asyncHandler(async (req, res) => {
+  res.json(ok(await service.getOrderTracking(req.validated.params.id), { requestId: req.id }));
+}));
+
 adminRouter.post(
   '/orders/:id/force-cancel',
   validate({ params: idParam, body: cancelSchema }),

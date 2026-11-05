@@ -10,6 +10,7 @@ import { PAYMENT_STATUS_LABEL } from '../../utils/orderStatus.js';
 import DetailsDialog from '../shared/DetailsDialog.vue';
 import AppButton from '../shared/AppButton.vue';
 import LineOptions from '../shared/LineOptions.vue';
+import DeliveryMap from '../shared/DeliveryMap.vue';
 
 /**
  * One order, everything an admin can see: both parties, the driver, the
@@ -27,13 +28,19 @@ const ui = useUiStore();
 const order = ref(null);
 const loading = ref(false);
 const retrying = ref(false);
+const tracking = ref(null);
 
 watch(() => [props.open, props.orderId], async ([open, id]) => {
   if (!open || !id) return;
   order.value = null;
+  tracking.value = null;
   loading.value = true;
   try {
     order.value = (await adminApi.order(id)).data;
+    // The driver on a map, for an active order only (spec-20 BR-LT3).
+    if (!['DELIVERED', 'CANCELLED'].includes(order.value.status)) {
+      tracking.value = (await adminApi.orderTracking(id)).data;
+    }
   } catch (err) {
     ui.toastError(err.message);
   } finally {
@@ -111,6 +118,12 @@ const fields = computed(() => {
       <p>{{ t('The customer’s card refund failed and needs your attention.') }}</p>
       <AppButton class="mt-2" size="sm" :loading="retrying" @click="retryRefund">{{ t('Retry refund') }}</AppButton>
     </div>
+    <template v-if="tracking?.driver">
+      <h3 class="mt-5 text-sm font-semibold text-slate-900">{{ t('Driver location') }}</h3>
+      <DeliveryMap class="mt-2" :restaurant="tracking.restaurant?.position ?? null"
+                   :destination="tracking.destination" :driver="tracking.driver"
+                   destination-label="Delivery address" />
+    </template>
     <template v-if="order?.items?.length">
       <h3 class="mt-5 text-sm font-semibold text-slate-900">{{ t('Items') }}</h3>
       <ul class="mt-2 divide-y divide-slate-100 text-sm">

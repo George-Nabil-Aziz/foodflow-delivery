@@ -63,3 +63,8 @@ export async function deliver(req, res) {
 export async function listReviews(req, res) {
   res.json(ok(await service.listDriverReviews(req.user.id), { requestId: req.id }));
 }
+
+export async function shareDeliveryLocation(req, res) {
+  const { orderId } = req.validated.params;
+  res.json(ok(await service.shareDeliveryLocation(req.user.id, orderId, req.validated.body), { requestId: req.id }));
+}

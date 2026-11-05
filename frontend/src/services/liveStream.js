@@ -30,6 +30,7 @@ export const streamStatus = ref('idle'); // idle | connecting | open | paused | 
 export const STREAM_EVENT_TYPES = [
   'order.created', 'order.status', 'order.updated',
   'offer.created', 'offer.expired', 'offer.taken', 'offer.withdrawn',
+  'driver.location',
 ];
 
 export const FAILURES_BEFORE_FALLBACK = 3;

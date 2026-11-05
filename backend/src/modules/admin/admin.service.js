@@ -565,6 +565,7 @@ export async function suspendDriver(adminUserId, driverUserId, { reason }) {
 
 export const listOrders = orders.adminList;
 export const getOrder = orders.adminGetOrder;
+export const getOrderTracking = orders.adminGetTracking;
 export const listUnassigned = orders.listUnassigned;
 export const listStuck = orders.listStuck;
 

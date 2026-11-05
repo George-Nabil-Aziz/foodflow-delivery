@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onMounted, ref } from 'vue';
+import { computed, onMounted, ref, watch } from 'vue';
 import { RouterLink, useRoute } from 'vue-router';
 import { driverApi } from '../../services/api.js';
 import { useUiStore } from '../../stores/ui.store.js';
@@ -10,6 +10,7 @@ import AppSpinner from '../../components/shared/AppSpinner.vue';
 import ErrorState from '../../components/shared/ErrorState.vue';
 import AppButton from '../../components/shared/AppButton.vue';
 import StatusBadge from '../../components/shared/StatusBadge.vue';
+import { useLocationSharing } from '../../composables/useLocationSharing.js';
 
 const route = useRoute();
 const ui = useUiStore();
@@ -33,6 +34,20 @@ async function load() {
 }
 
 onMounted(load);
+
+// Live tracking (spec-20): the position goes out only while the order is in the car.
+const sharing = useLocationSharing();
+watch(() => delivery.value?.status, (status) => {
+  if (status === 'OUT_FOR_DELIVERY') sharing.start(route.params.orderId);
+  else sharing.stop();
+});
+
+const SHARING_TEXT = {
+  sharing: 'Sharing your location with the customer.',
+  denied: 'Location access is blocked. Allow it in your browser so the customer can follow the delivery.',
+  unsupported: 'This device cannot share its location.',
+  error: 'Your location could not be sent. Retrying.',
+};
 
 /** One primary action at a time: the driver is on a phone, in traffic. */
 const primaryAction = computed(() => {
@@ -101,6 +116,11 @@ async function act(key) {
           </span>
         </li>
       </ol>
+
+      <p v-if="delivery.status === 'OUT_FOR_DELIVERY' && SHARING_TEXT[sharing.state.value]"
+         class="mt-4 rounded-lg border border-sky-300 bg-sky-50 px-3 py-2 text-sm text-sky-900" role="status">
+        {{ t(SHARING_TEXT[sharing.state.value]) }}
+      </p>
 
       <div v-if="primaryAction" class="mt-4">
         <AppButton size="lg" class="w-full" :loading="busy" @click="act(primaryAction.key)">

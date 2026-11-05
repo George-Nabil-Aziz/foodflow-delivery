@@ -17,6 +17,8 @@ ordersRouter.post('/', checkoutLimiter, validate({ body: checkoutSchema }), ctrl
 ordersRouter.get('/', validate({ query: ordersQuery }), ctrl.listMine);
 ordersRouter.get('/:id', validate({ params: idParam }), ctrl.getMine);
 ordersRouter.get('/:id/status', validate({ params: idParam }), ctrl.getStatus);
+// Map data; the driver's position only while out for delivery (spec-20).
+ordersRouter.get('/:id/tracking', validate({ params: idParam }), ctrl.getTracking);
 ordersRouter.post('/:id/payment/confirm', validate({ params: idParam, body: confirmPaymentSchema }), ctrl.confirmPayment);
 // Development only (fake provider); the service answers 404 for a real gateway.
 ordersRouter.post('/:id/payment/simulate', validate({ params: idParam }), ctrl.simulatePayment);

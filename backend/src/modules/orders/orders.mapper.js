@@ -163,3 +163,25 @@ export function toOrderSummaryDto(row) {
     canReview: row.status === 'DELIVERED' && !row.has_review,
   };
 }
+
+const point = (lat, lon) => (lat == null || lon == null ? null : { latitude: Number(lat), longitude: Number(lon) });
+
+/**
+ * Map data for an order (spec-20): the restaurant, the destination and, when
+ * the caller may see it, the driver's last reported position. Coordinates
+ * only - no names, phones or street lines beyond what the order view shows.
+ */
+export function toTrackingDto(row, { restaurant = null, driver = null } = {}) {
+  const address = typeof row.delivery_address_snapshot === 'string'
+    ? JSON.parse(row.delivery_address_snapshot)
+    : row.delivery_address_snapshot;
+  const driverPoint = driver ? point(driver.current_latitude, driver.current_longitude) : null;
+  return {
+    orderId: row.id,
+    status: row.status,
+    eta: toEtaDto(row),
+    restaurant: { name: row.restaurant_name_snapshot, position: point(restaurant?.latitude, restaurant?.longitude) },
+    destination: point(address?.latitude, address?.longitude),
+    driver: driverPoint ? { ...driverPoint, updatedAt: driver.location_updated_at } : null,
+  };
+}

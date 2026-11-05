@@ -22,6 +22,7 @@ import {
   toAdminOrderDto,
   toOrderStatusDto,
   toOrderSummaryDto,
+  toTrackingDto,
 } from './orders.mapper.js';
 import * as cart from '../cart/index.js';
 import * as restaurants from '../restaurants/index.js';
@@ -703,4 +704,51 @@ export async function getOrderForActor(orderId, actor) {
     throw new NotFoundError('RESOURCE_NOT_FOUND');
   }
   return order;
+}
+
+/* ---------------------------------------------------------- live tracking */
+
+/** Rewrites the stored estimate only when it moved this much (spec-20 BR-LT6). */
+const ETA_REFRESH_MIN_CHANGE_MS = 60_000;
+
+/**
+ * Re-estimates an out-for-delivery order from its driver's latest position
+ * (spec-20), inside the caller's transaction. Returns the order as stored.
+ */
+export async function refreshDeliveryEta(order, trx) {
+  if (order.status !== 'OUT_FOR_DELIVERY') return order;
+  const patch = await etaPatch(order, 'OUT_FOR_DELIVERY', trx);
+  if (!patch.estimated_delivery_at) return order;
+  const before = order.estimated_delivery_at ? new Date(order.estimated_delivery_at).getTime() : null;
+  if (before !== null && Math.abs(patch.estimated_delivery_at.getTime() - before) < ETA_REFRESH_MIN_CHANGE_MS
+    && patch.eta_is_rough === order.eta_is_rough) {
+    return order;
+  }
+  return repo.updateOrder(order.id, patch, trx);
+}
+
+async function trackingFor(order, { driverVisible }) {
+  const [restaurant, driver] = await Promise.all([
+    restaurants.getRestaurantById(order.restaurant_id),
+    driverVisible && order.driver_user_id ? delivery.findProfile(order.driver_user_id) : null,
+  ]);
+  return toTrackingDto(order, { restaurant, driver });
+}
+
+/**
+ * The map data for the customer's own order (spec-20). The driver's position
+ * is included only while the order is OUT_FOR_DELIVERY: before pickup there
+ * is nothing to watch, and after delivery nobody sees it again (BR-LT2).
+ */
+export async function getCustomerTracking(customerUserId, orderId) {
+  const order = await repo.findForCustomer(orderId, customerUserId);
+  if (!order) throw new NotFoundError('RESOURCE_NOT_FOUND');
+  return trackingFor(order, { driverVisible: order.status === 'OUT_FOR_DELIVERY' });
+}
+
+/** Admin view of the same map: the driver for any active order (BR-LT3). */
+export async function adminGetTracking(orderId) {
+  const order = await repo.findById(orderId);
+  if (!order) throw new NotFoundError('RESOURCE_NOT_FOUND');
+  return trackingFor(order, { driverVisible: !['DELIVERED', 'CANCELLED'].includes(order.status) });
 }

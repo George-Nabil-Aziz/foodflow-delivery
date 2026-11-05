@@ -432,6 +432,7 @@ retries with `?replace=true`, which clears and rebinds in one transaction
 | GET | `/api/orders/:id` | C +own | Order detail with status timeline |
 | POST | `/api/orders/:id/cancel` | C +own | T2 / T4 |
 | GET | `/api/orders/:id/status` | C +own | Lightweight polling payload |
+| GET | `/api/orders/:id/tracking` | C +own | Map data: restaurant, destination, and the driver's position only while `OUT_FOR_DELIVERY` (spec-20) |
 | POST | `/api/orders/:id/payment/confirm` | C +own | Card payment: `{ providerPaymentId }`, verified with the gateway (spec-11) |
 | POST | `/api/orders/:id/payment/simulate` | C +own | Fake provider only, never in production |
 
@@ -527,6 +528,7 @@ Role `DRIVER`, scoped to `req.user.id`.
 | GET | `/api/driver/deliveries/:orderId` | D +own | Detail incl. pickup + dropoff |
 | POST | `/api/driver/deliveries/:orderId/pick-up` | D +own | T7 |
 | POST | `/api/driver/deliveries/:orderId/deliver` | D +own | T9 |
+| POST | `/api/driver/deliveries/:orderId/location` | D +assigned | `{ latitude, longitude }` (numbers) every ~10 s while `OUT_FOR_DELIVERY`; latest only, at most every 5 s. 409 `TRACKING_NOT_ACTIVE`, 429 `RATE_LIMIT_EXCEEDED` (spec-20) |
 
 **Errors:** 409 `OFFER_NO_LONGER_AVAILABLE` (expired or taken — the losing side
 of an accept race) · 409 `DRIVER_HAS_ACTIVE_DELIVERY` (BR-D5, and on an
@@ -598,6 +600,7 @@ characters, so it applies from the first character typed.
 | POST | `/api/admin/orders` | A | Place an order for a customer (FR-9.10); 201 with the admin order detail |
 | GET | `/api/admin/orders` | A | `?status=&restaurantId=&from=&to=&q=` |
 | GET | `/api/admin/orders/:id` | A | Full detail incl. the event log |
+| GET | `/api/admin/orders/:id/tracking` | A | Map data; the driver's position for active orders only (spec-20) |
 | POST | `/api/admin/orders/:id/force-cancel` | A | T2/T4/T6/T8/T10, reason mandatory; refunds a paid card order after commit |
 | POST | `/api/admin/payments/:id/refund` | A | Retry a failed card refund (spec-11); audited as `PAYMENT_REFUND_RETRIED`; `409 PAYMENT_NOT_REFUNDABLE` unless `REFUND_FAILED` |
 | GET | `/api/admin/orders/unassigned` | A | The FR-7.4 backlog |
@@ -766,7 +769,7 @@ Events carry ids and a status only (order events also carry `estimatedDeliveryAt
 | Method | Route | Auth | Purpose |
 |--------|-------|------|---------|
 | POST | `/api/events/ticket` | C / R / D | Exchange the access token for a single-use, 30 s stream ticket: `{ ticket, expiresInSeconds }` |
-| GET | `/api/events?ticket=…` | ticket | `text/event-stream`. Events: `ready`, `order.created`, `order.status`, `order.updated`, `offer.created`, `offer.expired`, `offer.taken`, `offer.withdrawn`; a `: ping` heartbeat every ~25 s |
+| GET | `/api/events?ticket=…` | ticket | `text/event-stream`. Events: `ready`, `order.created`, `order.status`, `order.updated`, `offer.created`, `offer.expired`, `offer.taken`, `offer.withdrawn`, `driver.location` (to the order's customer only, spec-20); a `: ping` heartbeat every ~25 s |
 
 `EventSource` cannot send headers, so the ticket (never the access token) is the
 only credential in the URL. A missing, forged, used or expired ticket is

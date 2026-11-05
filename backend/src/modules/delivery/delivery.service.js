@@ -1,6 +1,7 @@
 import { config } from '../../config/index.js';
 import { withTransaction } from '../../shared/db/transaction.js';
 import {
+  AppError,
   ConflictError,
   ForbiddenError,
   NotFoundError,
@@ -378,4 +379,54 @@ export async function applyRatingAggregate(driverUserId, trx) {
     `,
     [driverUserId],
   );
+}
+
+/* ---------------------------------------------------------- live tracking */
+
+/** The app sends every ~10 s; anything faster than this is refused (spec-20 BR-LT4). */
+export const LOCATION_MIN_INTERVAL_MS = 5_000;
+
+/**
+ * The driver's position while carrying an order (spec-20). Only the driver
+ * the order is assigned to, only while it is OUT_FOR_DELIVERY. The position
+ * overwrites the one on the driver's profile - no trail is kept (BR-LT5) - and
+ * goes to that order's customer alone, with the refreshed delivery estimate.
+ */
+export async function shareDeliveryLocation(driverUserId, orderId, { latitude, longitude }, now = new Date()) {
+  const orders = await import('../orders/index.js');
+  return withTransaction(async (trx) => {
+    // The profile lock serialises a driver's own pings, so two racing requests
+    // cannot both pass the interval check.
+    const profile = await repo.findProfileForUpdate(driverUserId, trx);
+    if (!profile) throw new NotFoundError('RESOURCE_NOT_FOUND');
+    const order = await orders.getOrderById(orderId, trx);
+    // Someone else's order is as unknown as a missing one (ADR-010).
+    if (!order || order.driver_user_id !== driverUserId) throw new NotFoundError('RESOURCE_NOT_FOUND');
+    if (order.status !== 'OUT_FOR_DELIVERY') {
+      throw new ConflictError('TRACKING_NOT_ACTIVE', {
+        details: [{ field: 'orderId', issue: `This order is ${order.status}.`, status: order.status }],
+      });
+    }
+    const last = profile.location_updated_at ? new Date(profile.location_updated_at).getTime() : null;
+    if (last !== null && now.getTime() - last < LOCATION_MIN_INTERVAL_MS) {
+      throw new AppError('RATE_LIMIT_EXCEEDED', {
+        details: [{ field: 'location', issue: 'Send your location at most every 5 seconds.' }],
+      });
+    }
+
+    await repo.updateProfile(driverUserId, {
+      current_latitude: latitude, current_longitude: longitude, location_updated_at: now,
+    }, trx);
+    const updated = await orders.refreshDeliveryEta(order, trx);
+
+    publishAfterCommit(trx, {
+      type: EVENT_TYPES.DRIVER_LOCATION,
+      audience: { userIds: [order.customer_user_id] },
+      data: {
+        orderId, latitude, longitude, updatedAt: now.toISOString(),
+        estimatedDeliveryAt: updated.estimated_delivery_at ?? null,
+      },
+    });
+    return { orderId, latitude, longitude, updatedAt: now.toISOString() };
+  });
 }

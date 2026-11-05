@@ -7,7 +7,7 @@ import * as rawCtrl from './delivery.controller.js';
 const ctrl = wrapAll(rawCtrl);
 import * as service from './delivery.service.js';
 import {
-  updateDriverProfileSchema, availabilitySchema, locationSchema,
+  updateDriverProfileSchema, availabilitySchema, locationSchema, trackingLocationSchema,
   declineSchema, offerParam, orderParam, deliveriesQuery,
 } from './delivery.schemas.js';
 
@@ -40,5 +40,10 @@ driverRouter.get('/deliveries', requireActive, validate({ query: deliveriesQuery
 driverRouter.get('/deliveries/:orderId', requireActive, validate({ params: orderParam }), ctrl.getDelivery);
 driverRouter.post('/deliveries/:orderId/pick-up', requireActive, validate({ params: orderParam }), ctrl.pickUp);
 driverRouter.post('/deliveries/:orderId/deliver', requireActive, validate({ params: orderParam }), ctrl.deliver);
+// Live tracking (spec-20): only for the order the driver is carrying.
+driverRouter.post(
+  '/deliveries/:orderId/location',
+  requireActive, validate({ params: orderParam, body: trackingLocationSchema }), ctrl.shareDeliveryLocation,
+);
 
 driverRouter.get('/reviews', requireActive, ctrl.listReviews);

@@ -10,4 +10,6 @@ export const EVENT_TYPES = Object.freeze({
   OFFER_TAKEN: 'offer.taken',
   /** Declined, or its order was cancelled before anyone accepted it. */
   OFFER_WITHDRAWN: 'offer.withdrawn',
+  /** The driver's position, to the customer of an order out for delivery only (spec-20). */
+  DRIVER_LOCATION: 'driver.location',
 });
