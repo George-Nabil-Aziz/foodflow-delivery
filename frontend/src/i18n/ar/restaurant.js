@@ -53,6 +53,7 @@ export default {
   'Mark ready for pickup': 'جاهز للاستلام',
 
   // Status group headings and timeline entries (lower-cased status codes)
+  scheduled: 'مجدول',
   pending: 'بانتظار المطعم',
   confirmed: 'مؤكد',
   preparing: 'قيد التحضير',

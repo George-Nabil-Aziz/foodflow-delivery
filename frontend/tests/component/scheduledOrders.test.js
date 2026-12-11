@@ -5,6 +5,7 @@ import DeliveryTimePicker from '@/components/customer/DeliveryTimePicker.vue';
 import StatusBadge from '@/components/shared/StatusBadge.vue';
 import { canCustomerCancel } from '@/utils/orderStatus.js';
 import { setLocale } from '@/i18n/index.js';
+import { enumText } from '@/utils/labels.js';
 
 beforeEach(() => {
   vi.restoreAllMocks();
@@ -54,5 +55,15 @@ describe('the SCHEDULED status', () => {
     expect(mount(StatusBadge, { props: { status: 'SCHEDULED' } }).text()).toBe('Scheduled');
     expect(canCustomerCancel('SCHEDULED')).toBe(true);
     expect(canCustomerCancel('PREPARING')).toBe(false);
+  });
+});
+
+/** The admin orders filter and the timeline name the status through enumText. */
+describe('the SCHEDULED status as a filter label', () => {
+  it('is translated into Arabic', () => {
+    setLocale('ar');
+    expect(enumText('SCHEDULED')).toBe('مجدول');
+    setLocale('en');
+    expect(enumText('SCHEDULED')).toBe('Scheduled');
   });
 });

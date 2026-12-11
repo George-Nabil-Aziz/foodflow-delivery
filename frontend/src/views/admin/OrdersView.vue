@@ -33,7 +33,8 @@ const busy = ref(null);
 const dialog = ref({ open: false, config: {}, order: null });
 
 const TERMINAL = ['DELIVERED', 'CANCELLED'];
-const STATUSES = ['PENDING', 'CONFIRMED', 'PREPARING', 'READY_FOR_PICKUP', 'OUT_FOR_DELIVERY', 'DELIVERED', 'CANCELLED'];
+// SCHEDULED first: placed for later and not yet sent to the restaurant (spec-23).
+const STATUSES = ['SCHEDULED', 'PENDING', 'CONFIRMED', 'PREPARING', 'READY_FOR_PICKUP', 'OUT_FOR_DELIVERY', 'DELIVERED', 'CANCELLED'];
 
 const paged = computed(() => view.value !== 'unassigned' && view.value !== 'stuck');
 
