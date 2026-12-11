@@ -7,6 +7,7 @@ import { discountLineLabel } from '@/utils/discount.js';
 import PromotionsView from '@/views/restaurant/PromotionsView.vue';
 import AdminPromotionsView from '@/views/admin/PromotionsView.vue';
 import { setLocale } from '@/i18n/index.js';
+import { useCartStore } from '@/stores/cart.store.js';
 
 vi.mock('vue-router', () => ({
   useRouter: () => ({ push: vi.fn() }),
@@ -92,5 +93,15 @@ describe('the admin promotions page', () => {
     await flushPromises();
     expect(off).toHaveBeenCalledWith('p1', 'Below cost price');
     wrapper.unmount();
+  });
+});
+
+/** The cart and checkout label the line from the cart store, not the raw payload. */
+describe('the cart store and the discount line', () => {
+  it('carries the promotion so the line reads "Promotion: name"', () => {
+    const cart = useCartStore();
+    cart.cart = { promotion: { name: 'Lunch deal', amount: '10.00' }, discount: null, items: [] };
+    expect(cart.promotion).toEqual({ name: 'Lunch deal', amount: '10.00' });
+    expect(discountLineLabel(cart)).toBe('Promotion: Lunch deal');
   });
 });

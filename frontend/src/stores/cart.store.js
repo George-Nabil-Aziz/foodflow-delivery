@@ -24,6 +24,8 @@ export const useCartStore = defineStore('cart', () => {
   // The applied code as the server priced it, or why a stored one no longer applies.
   const discount = computed(() => cart.value?.discount ?? null);
   const discountIssue = computed(() => cart.value?.discountIssue ?? null);
+  // The restaurant promotion it is priced with instead of a code (spec-22).
+  const promotion = computed(() => cart.value?.promotion ?? null);
   const issues = computed(() => cart.value?.issues ?? []);
   const canCheckout = computed(() => cart.value?.canCheckout === true);
   const meetsMinimum = computed(() => cart.value?.meetsMinimum === true);
@@ -118,7 +120,7 @@ export const useCartStore = defineStore('cart', () => {
   }
 
   return {
-    cart, loading, loaded, items, itemCount, restaurant, totals, discount, discountIssue, issues,
+    cart, loading, loaded, items, itemCount, restaurant, totals, discount, discountIssue, promotion, issues,
     canCheckout, meetsMinimum, minimumShortfall, isEmpty,
     reorderReport, reorder, dismissReorderReport,
     load, addItem, updateQuantity, removeItem, applyDiscount, removeDiscount, clear, reset,
