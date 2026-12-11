@@ -166,6 +166,19 @@ describe('a restaurant\'s statement', () => {
   });
 });
 
+describe('CSV dates', () => {
+  it('writes when an order was delivered on the platform\'s clock, not in UTC', async () => {
+    const ctx = await setup();
+    // 22:30 UTC on 4 November is 00:30 on 5 November in Cairo (UTC+2 in November).
+    await knex('orders').whereIn('id', [ctx.orders.a1.id, ctx.orders.a2.id]).update({ delivered_at: '2026-11-04T22:30:00Z' });
+    const csv = await request(app).get('/api/restaurant/statement/export')
+      .query({ from: '2026-11-05', to: '2026-11-05' }).set(authHeader(ctx.a.owner));
+    const rows = csv.text.replace(/^\uFEFF/, '').trim().split('\r\n').slice(1);
+    expect(rows).toHaveLength(2);
+    for (const row of rows) expect(row.split(',')[1]).toBe('2026-11-05 00:30');
+  });
+});
+
 describe('access and validation', () => {
   it('is admins only for the platform report, owners only for statements', async () => {
     const ctx = await setup();

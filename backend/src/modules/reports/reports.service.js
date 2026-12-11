@@ -80,6 +80,12 @@ export async function restaurantStatement(restaurantId, query) {
 
 /* -------------------------------------------------------------------- csv */
 
+/** "YYYY-MM-DD HH:mm" on the platform's clock: the day a CSV row belongs to (BR-FR3). */
+const csvTime = (at) => new Intl.DateTimeFormat('sv-SE', {
+  timeZone: config.platformTimezone, year: 'numeric', month: '2-digit', day: '2-digit',
+  hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+}).format(new Date(at));
+
 const COLUMNS = {
   restaurants: [
     { key: 'name', label: 'Restaurant' }, { key: 'orders', label: 'Orders' },
@@ -117,6 +123,6 @@ export async function platformCsv(query) {
 export async function statementCsv(restaurantId, query) {
   const statement = await restaurantStatement(restaurantId, query);
   return toCsv(COLUMNS.orders, statement.orders.map((o) => ({
-    ...o, deliveredAt: new Date(o.deliveredAt).toISOString(),
+    ...o, deliveredAt: csvTime(o.deliveredAt),
   })));
 }
