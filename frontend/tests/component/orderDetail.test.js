@@ -121,3 +121,19 @@ describe('a scheduled order', () => {
     expect(wrapper.text()).not.toContain('Arrives around');
   });
 });
+
+/** spec-24: "Left to pay" is what is still owed, not what the card already paid. */
+describe('an order paid partly from the wallet', () => {
+  const walletOrder = (overrides) => baseOrder({ walletAmount: '40.00', amountDue: '75.00', ...overrides });
+
+  it('shows what is left to pay on a cash order', async () => {
+    const wrapper = await mountPage(walletOrder({ paymentMethod: 'CASH_ON_DELIVERY' }));
+    expect(wrapper.text()).toContain('Left to pay');
+  });
+
+  it('hides it once the card has paid the rest', async () => {
+    const wrapper = await mountPage(walletOrder({ paymentMethod: 'CARD', payment: { status: 'PAID', amount: '75.00' } }));
+    expect(wrapper.text()).toContain('Paid from your wallet');
+    expect(wrapper.text()).not.toContain('Left to pay');
+  });
+});

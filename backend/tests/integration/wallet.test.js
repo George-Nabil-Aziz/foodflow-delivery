@@ -153,6 +153,17 @@ describe('paying with the wallet', () => {
     const res = await request(app).get(`/api/driver/deliveries/${order.id}`).set(authHeader(driver.user));
     expect(res.body.data).toMatchObject({ totalAmount: TOTAL, amountDue: '104.24' });
   });
+
+  it('tells the driver there is nothing to collect on a card order', async () => {
+    const { customer, address } = await setup({ credit: '50.00' });
+    const order = (await checkout(customer, address, { walletAmount: '40.00', paymentMethod: 'CARD' })).body.data;
+    expect(order).toMatchObject({ paymentMethod: 'CARD', amountDue: '104.24' });
+    const driver = await makeDriver();
+    await knex('orders').where({ id: order.id }).update({ status: 'READY_FOR_PICKUP', driver_user_id: driver.user.id });
+    await makeAssignment({ id: order.id }, driver.user, { status: 'ACCEPTED' });
+    const res = await request(app).get(`/api/driver/deliveries/${order.id}`).set(authHeader(driver.user));
+    expect(res.body.data).toMatchObject({ totalAmount: TOTAL, paymentMethod: 'CARD', amountDue: '0.00' });
+  });
 });
 
 describe('loyalty points', () => {

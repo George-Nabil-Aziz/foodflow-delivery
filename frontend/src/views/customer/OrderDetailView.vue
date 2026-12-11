@@ -112,6 +112,10 @@ const showFindingDriver = computed(
     && ['CONFIRMED', 'PREPARING', 'READY_FOR_PICKUP'].includes(displayStatus.value),
 );
 
+// Once the card has paid the rest there is nothing left to pay (spec-24).
+const cardSettled = computed(() => order.value?.paymentMethod === 'CARD'
+  && Boolean(order.value?.payment) && !['INITIATED', 'FAILED'].includes(order.value.payment.status));
+
 const needsPayment = computed(
   () => ['PENDING', 'SCHEDULED'].includes(order.value?.status)
     && ['INITIATED', 'FAILED'].includes(order.value?.payment?.status),
@@ -323,7 +327,7 @@ async function submitReview() {
                 <div class="flex justify-between text-emerald-800">
                   <dt>{{ t('Paid from your wallet') }}</dt><dd>&minus;{{ formatMoney(order.walletAmount) }}</dd>
                 </div>
-                <div class="flex justify-between font-semibold">
+                <div v-if="!cardSettled" class="flex justify-between font-semibold">
                   <dt>{{ t('Left to pay') }}</dt><dd>{{ formatMoney(order.amountDue) }}</dd>
                 </div>
               </template>

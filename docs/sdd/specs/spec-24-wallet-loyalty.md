@@ -49,7 +49,7 @@ delivery fee or tax.
 | FR-24.8 | `GET /api/admin/users/:id/wallet` shows a customer's wallet and latest entries; `POST /api/admin/users/:id/wallet/credits` `{ amount, reason }` credits it, audited `WALLET_CREDITED` |
 | FR-24.9 | A DELIVERED order earns `floor((subtotal − discount) / LOYALTY_EGP_PER_POINT)` points (default 1 per 10 EGP), once |
 | FR-24.10 | `POST /api/wallet/redeem { points }` turns a multiple of `LOYALTY_REDEEM_POINTS` (100) into `LOYALTY_REDEEM_VALUE` (10.00 EGP) per step of credit |
-| FR-24.11 | Order payloads carry `walletAmount` and `amountDue`; the driver's delivery carries `amountDue` |
+| FR-24.11 | Order payloads carry `walletAmount` and `amountDue` (total − wallet, what the card or the driver takes); the driver's delivery carries `amountDue` as the cash to collect: `0.00` for a card order, which reaches a driver only once paid. The customer page shows "Left to pay" only while it is still owed |
 | FR-24.12 | `creditComplaintRefund` is exported for spec-25 |
 
 ## Business Rules
