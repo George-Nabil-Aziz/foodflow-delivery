@@ -21,6 +21,9 @@ const failed = ref(false);
 let L = null;
 let map = null;
 const markers = {};
+// Framed once, as soon as there is something to frame; after that the user's
+// pan and zoom are theirs.
+let fitted = false;
 
 const STYLE = {
   restaurant: { color: '#b45309', fillColor: '#f59e0b' },
@@ -47,7 +50,10 @@ function render({ fit = false } = {}) {
   place('destination', props.destination);
   place('driver', props.driver);
   const points = Object.values(markers).map((m) => m.getLatLng());
-  if (fit && points.length) map.fitBounds(L.latLngBounds(points), { padding: [24, 24], maxZoom: 16 });
+  if (fit && points.length) {
+    map.fitBounds(L.latLngBounds(points), { padding: [24, 24], maxZoom: 16 });
+    fitted = true;
+  }
 }
 
 onMounted(async () => {
@@ -67,7 +73,8 @@ onMounted(async () => {
 });
 
 // The driver moves; the map follows only the markers, not the user's zoom.
-watch(() => [props.driver, props.restaurant, props.destination], () => render(), { deep: true });
+// The positions often arrive after the map mounts, so the first ones frame it.
+watch(() => [props.driver, props.restaurant, props.destination], () => render({ fit: !fitted }), { deep: true });
 
 onBeforeUnmount(() => {
   map?.remove();
