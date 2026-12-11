@@ -43,6 +43,8 @@ watch(() => delivery.value?.status, (status) => {
 });
 
 const SHARING_TEXT = {
+  // Before the first fix is sent, often while the browser is asking for permission.
+  idle: 'Waiting for your location. Allow location access if your browser asks.',
   sharing: 'Sharing your location with the customer.',
   denied: 'Location access is blocked. Allow it in your browser so the customer can follow the delivery.',
   unsupported: 'This device cannot share its location.',

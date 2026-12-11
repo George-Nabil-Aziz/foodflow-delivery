@@ -12,6 +12,8 @@ export default {
   "Waiting for the driver's location.": 'في انتظار موقع السائق.',
 
   // Driver: location sharing (passed through a variable, so listed by hand)
+  'Waiting for your location. Allow location access if your browser asks.':
+    'في انتظار موقعك. اسمح بالوصول إلى الموقع إذا طلب المتصفح ذلك.',
   'Sharing your location with the customer.': 'تتم مشاركة موقعك مع العميل.',
   'Location access is blocked. Allow it in your browser so the customer can follow the delivery.':
     'الوصول إلى الموقع محظور. اسمح به في المتصفح ليتمكن العميل من متابعة التوصيل.',
