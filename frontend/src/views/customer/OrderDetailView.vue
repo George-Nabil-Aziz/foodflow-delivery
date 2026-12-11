@@ -101,7 +101,7 @@ const showFindingDriver = computed(
 );
 
 const needsPayment = computed(
-  () => order.value?.status === 'PENDING'
+  () => ['PENDING', 'SCHEDULED'].includes(order.value?.status)
     && ['INITIATED', 'FAILED'].includes(order.value?.payment?.status),
 );
 
