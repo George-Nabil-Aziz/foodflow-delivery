@@ -44,7 +44,9 @@ const eta = { earliest: '2026-11-10T11:00:00Z', latest: '2099-11-10T11:30:00Z', 
 async function mountPage(order) {
   vi.spyOn(orderApi, 'get').mockResolvedValue({ data: order });
   const wrapper = mount(OrderDetailView, {
-    global: { stubs: { PaymentForm: { template: '<div data-testid="payment-form" />' } } },
+    global: {
+      stubs: { PaymentForm: { template: '<div data-testid="payment-form" />' }, DriverTrackingCard: true },
+    },
   });
   await flushPromises();
   return wrapper;
@@ -77,5 +79,34 @@ describe('cancelling from the order page', () => {
     expect(wrapper.findComponent(StatusBadge).text()).toBe('Cancelled');
     expect(wrapper.find('[data-testid="delivery-eta"]').exists()).toBe(false);
     expect(wrapper.text()).not.toContain('Cancel order');
+  });
+});
+
+/** spec-25 FR-25.1 */
+describe('an order that finishes while the page is open', () => {
+  it('reloads quietly so the review form and "Report a problem" appear', async () => {
+    const wrapper = await mountPage(baseOrder({ status: 'OUT_FOR_DELIVERY' }));
+    expect(wrapper.find('[data-testid="report-problem"]').exists()).toBe(false);
+
+    orderApi.get.mockResolvedValue({
+      data: baseOrder({ status: 'DELIVERED', deliveredAt: new Date().toISOString(), canReview: true }),
+    });
+    live.current.data.value = { status: 'DELIVERED', timeline: [] };
+    await wrapper.vm.$nextTick();
+    // The page stays up while it refetches.
+    expect(wrapper.text()).toContain('Order FF-1');
+    await flushPromises();
+
+    expect(orderApi.get).toHaveBeenCalledTimes(2);
+    expect(wrapper.find('[data-testid="report-problem"]').exists()).toBe(true);
+    expect(wrapper.text()).toContain('Rate your order');
+  });
+
+  it('does not reload when the loaded order is already terminal', async () => {
+    const wrapper = await mountPage(baseOrder({ status: 'DELIVERED', deliveredAt: new Date().toISOString() }));
+    live.current.data.value = { status: 'DELIVERED', timeline: [] };
+    await flushPromises();
+    expect(orderApi.get).toHaveBeenCalledTimes(1);
+    expect(wrapper.exists()).toBe(true);
   });
 });

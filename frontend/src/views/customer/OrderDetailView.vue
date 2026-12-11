@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onMounted, ref } from 'vue';
+import { computed, onMounted, ref, watch } from 'vue';
 import { RouterLink, useRoute } from 'vue-router';
 import { orderApi, reviewApi } from '../../services/api.js';
 import { useLiveUpdates } from '../../composables/useLiveUpdates.js';
@@ -36,15 +36,18 @@ const submittingReview = ref(false);
 const paymentNote = ref(null);
 const review = ref({ restaurantRating: null, driverRating: null, comment: '' });
 
-async function load() {
-  loading.value = true;
-  error.value = null;
+// `quiet` refreshes in place: no spinner, and a failure keeps what is on screen.
+async function load({ quiet = false } = {}) {
+  if (!quiet) {
+    loading.value = true;
+    error.value = null;
+  }
   try {
     order.value = (await orderApi.get(route.params.id)).data;
   } catch (err) {
-    error.value = err;
+    if (!quiet) error.value = err;
   } finally {
-    loading.value = false;
+    if (!quiet) loading.value = false;
   }
 }
 
@@ -85,6 +88,15 @@ onMounted(async () => {
   // Back from the gateway's 3-D Secure page: it appends ?id=<payment id>.
   if (order.value?.payment && route.query.id) await confirmPayment(String(route.query.id));
   if (order.value && !isTerminal(order.value.status)) polling.start();
+});
+
+// Polling carries only the status. When it reaches a terminal one, fetch the
+// full order once: the complaint window and the review form depend on fields
+// (deliveredAt, cancelledAt, canReview) that the status payload does not have.
+watch(() => polling.data.value?.status, (status) => {
+  if (status && isTerminal(status) && order.value && !isTerminal(order.value.status)) {
+    load({ quiet: true });
+  }
 });
 
 // Merge polled status into the loaded order, so the timeline stays live
