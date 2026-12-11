@@ -73,13 +73,34 @@ function refreshOnce() {
  * than just `data`, so paginated callers can read `meta.pagination` without a
  * second code path. Services destructure what they need.
  */
+/** A blob request (a CSV download) gets its JSON error envelope as a Blob too. */
+const isBlob = (data) => typeof Blob !== 'undefined' && data instanceof Blob;
+
+function blobText(blob) {
+  if (typeof blob.text === 'function') return blob.text();
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = () => reject(reader.error);
+    reader.readAsText(blob);
+  });
+}
+
+async function blobBody(blob) {
+  try {
+    return JSON.parse(await blobText(blob));
+  } catch {
+    return {};
+  }
+}
+
 http.interceptors.response.use(
   (response) => response.data,
   async (error) => {
     const { response, config } = error;
     if (!response) throw new NetworkError();
 
-    const body = response.data ?? {};
+    const body = isBlob(response.data) ? await blobBody(response.data) : (response.data ?? {});
     const code = body?.error?.code;
 
     // TOKEN_EXPIRED means refresh and retry. TOKEN_INVALID means the session is

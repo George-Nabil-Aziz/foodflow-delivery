@@ -142,3 +142,35 @@ describe('TC-371: expired versus invalid tokens', () => {
     expect(err).toBeInstanceOf(NetworkError);
   });
 });
+
+/** spec-26: CSV downloads ask for a Blob, so their error envelope arrives as one. */
+describe('errors on a blob download', () => {
+  const blobOf = (body) => new Blob([JSON.stringify(body)], { type: 'application/json' });
+
+  it('refreshes an expired token instead of ending the session', async () => {
+    let refreshCalls = 0;
+    let loggedOut = false;
+    configureHttp({
+      getAccessToken: () => 'token',
+      refresh: () => { refreshCalls += 1; return Promise.resolve('fresh'); },
+      onUnauthenticated: () => { loggedOut = true; },
+    });
+    const handler = http.interceptors.response.handlers.at(-1).rejected;
+    await handler({
+      response: { status: 401, data: blobOf({ error: { code: 'TOKEN_EXPIRED' } }) },
+      config: { url: '/admin/reports/finance/export', responseType: 'blob' },
+    });
+    expect(refreshCalls).toBe(1);
+    expect(loggedOut).toBe(false);
+  });
+
+  it('keeps the server\'s error code and message', async () => {
+    const handler = http.interceptors.response.handlers.at(-1).rejected;
+    const err = await handler({
+      response: { status: 422, data: blobOf({ error: { code: 'VALIDATION_ERROR', message: 'The period is too long.' } }) },
+      config: { url: '/admin/reports/finance/export', responseType: 'blob' },
+    }).catch((e) => e);
+    expect(err.code).toBe('VALIDATION_ERROR');
+    expect(err.message).toBe('The period is too long.');
+  });
+});
