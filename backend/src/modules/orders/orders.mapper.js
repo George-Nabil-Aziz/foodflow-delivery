@@ -184,7 +184,11 @@ export function toTrackingDto(row, { restaurant = null, driver = null } = {}) {
   const address = typeof row.delivery_address_snapshot === 'string'
     ? JSON.parse(row.delivery_address_snapshot)
     : row.delivery_address_snapshot;
-  const driverPoint = driver ? point(driver.current_latitude, driver.current_longitude) : null;
+  // A position from before this order's pickup is where the driver left the
+  // previous delivery, not where this one is (BR-LT8).
+  const stale = driver && row.picked_up_at && (!driver.location_updated_at
+    || new Date(driver.location_updated_at) < new Date(row.picked_up_at));
+  const driverPoint = driver && !stale ? point(driver.current_latitude, driver.current_longitude) : null;
   return {
     orderId: row.id,
     status: row.status,

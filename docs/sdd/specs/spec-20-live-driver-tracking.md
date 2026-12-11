@@ -57,6 +57,7 @@ browser tab is closed, and geocoding addresses without coordinates.
 | BR-LT5 | **No history is stored.** The latest position overwrites the profile's; the one coordinate dispatch already needs is the only one kept. A trail would be location data about a person with no feature that needs it | `updateProfile` |
 | BR-LT6 | The stored delivery estimate is rewritten only when it moves by a minute or more, so a ping every 10 s does not rewrite the order every 10 s | `refreshDeliveryEta` |
 | BR-LT7 | Coordinates are numbers; no coercion, so an empty field cannot become 0,0 | `trackingLocationSchema` |
+| BR-LT8 | **No stale position.** Once the order is picked up, a position older than `picked_up_at` (where the previous delivery ended) is not shown; `driver` is `null` until this delivery's first ping | `toTrackingDto` |
 
 ### Assumption A-LT1 — the existing `PATCH /api/driver/location` stays
 

@@ -140,6 +140,21 @@ describe('who sees the position', () => {
     },
   );
 
+  it('waits for this delivery\'s first ping rather than show the previous drop-off', async () => {
+    const { driver, order, customer } = await outForDelivery();
+    // The profile still holds where the last delivery ended, a minute before this pickup.
+    await knex('driver_profiles').where({ user_id: driver.user.id })
+      .update({ current_latitude: 24.9, current_longitude: 46.9, location_updated_at: new Date(Date.now() - 60_000) });
+    await knex('orders').where({ id: order.id }).update({ picked_up_at: new Date(Date.now() - 10_000) });
+
+    const before = await request(app).get(`/api/orders/${order.id}/tracking`).set(authHeader(customer));
+    expect(before.body.data.driver).toBeNull();
+
+    await ping(driver.user, order.id);
+    const after = await request(app).get(`/api/orders/${order.id}/tracking`).set(authHeader(customer));
+    expect(after.body.data.driver).toMatchObject(HERE);
+  });
+
   it('is 404 for another customer', async () => {
     const { order } = await outForDelivery();
     const stranger = await makeUser({ role: 'CUSTOMER' });
