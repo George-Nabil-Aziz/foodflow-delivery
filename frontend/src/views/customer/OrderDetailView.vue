@@ -185,7 +185,7 @@ async function submitReview() {
             {{ order.restaurant.name }} &middot; {{ t('placed {date}', { date: formatDateTime(order.placedAt) }) }}
           </p>
         </div>
-        <div class="flex items-center gap-2">
+        <div class="flex flex-wrap items-center gap-2">
           <OrderAgainButton v-if="isTerminal(displayStatus)" :order-id="order.id" />
           <AppButton v-if="canComplain" variant="secondary" size="sm" data-testid="report-problem" @click="complaintOpen = true">
             {{ t('Report a problem') }}
