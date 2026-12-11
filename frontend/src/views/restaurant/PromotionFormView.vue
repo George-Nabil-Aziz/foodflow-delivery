@@ -33,7 +33,16 @@ const form = ref({
 });
 
 const isBxgy = computed(() => form.value.kind === 'BUY_X_GET_Y');
-const toLocalInput = (iso) => (iso ? new Date(iso).toISOString().slice(0, 16) : '');
+/**
+ * The datetime-local control wants local time without a zone; saving reads it
+ * back as local time, so the two must match or every save shifts the window.
+ */
+function toLocalInput(iso) {
+  if (!iso) return '';
+  const d = new Date(iso);
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
 
 onMounted(async () => {
   try {
