@@ -145,7 +145,12 @@ describe('exports', () => {
     const ctx = await setup();
     const res = await request(app).get('/api/admin/reports/finance/export')
       .query({ from: today(), to: today(), section: 'orders' }).set(authHeader(ctx.admin));
-    expect(res.text.trim().split('\r\n')).toHaveLength(4);
+    const lines = res.text.replace(/^\uFEFF/, '').trim().split('\r\n');
+    expect(lines).toHaveLength(4);
+    expect(lines[0]).toBe('Order,Restaurant,Delivered at,Gross food sales,Promotions,Commission base,Commission,Net payable');
+    const rows = lines.slice(1).map((l) => l.split(','));
+    expect(rows.map((r) => r[1]).sort()).toEqual(['Koshary Corner', 'Olive Grill', 'Olive Grill']);
+    for (const r of rows) expect(r[2]).toMatch(/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/);
   });
 });
 

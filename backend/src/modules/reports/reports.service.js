@@ -110,11 +110,21 @@ const COLUMNS = {
   ],
 };
 
+// Every restaurant's orders in one file: each row says whose it is.
+const PLATFORM_ORDER_COLUMNS = [
+  COLUMNS.orders[0], { key: 'restaurant', label: 'Restaurant' }, ...COLUMNS.orders.slice(1),
+];
+
 export async function platformCsv(query) {
   const section = query.section;
   if (section === 'orders') {
-    const { lines } = await linesFor(query);
-    return toCsv(COLUMNS.orders, lines);
+    const { orders, lines } = await linesFor(query);
+    const byId = new Map(orders.map((o) => [o.id, o]));
+    return toCsv(PLATFORM_ORDER_COLUMNS, lines.map((l) => ({
+      ...l,
+      restaurant: byId.get(l.orderId).restaurant_name,
+      deliveredAt: csvTime(byId.get(l.orderId).delivered_at),
+    })));
   }
   const report = await platformReport(query);
   return toCsv(COLUMNS[section], report[section]);

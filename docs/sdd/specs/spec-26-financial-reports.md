@@ -42,7 +42,7 @@ materialised report tables.
 | FR-26.4 | Per driver: deliveries, delivery fees and earnings |
 | FR-26.5 | Platform totals: orders, GMV, gross food sales, both kinds of discount, commission, net payable, delivery fees, driver earnings, tax collected, wallet used, cancelled orders, card refunds, complaint refunds and goodwill credits to wallets in the period, and wallet credit outstanding today |
 | FR-26.6 | A series row per day, week or month with the same columns |
-| FR-26.7 | The admin exports restaurants, drivers, series or every order line as CSV |
+| FR-26.7 | The admin exports restaurants, drivers, series or every order line as CSV; each order line names its restaurant and when it was delivered (`YYYY-MM-DD HH:mm` in the platform time zone, as in the statement CSV) |
 | FR-26.8 | A restaurant reads its own statement — totals, series and each order's gross, promotion, commission and net payable — and exports the order lines as CSV |
 | FR-26.9 | Every report states the settings it used (commission rate, driver pay rule, time zone, currency) |
 
