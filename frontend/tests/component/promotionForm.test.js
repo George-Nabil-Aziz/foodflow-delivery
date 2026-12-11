@@ -82,3 +82,28 @@ describe('switching a promotion off from the edit form', () => {
     expect(wrapper.find('input[type="checkbox"]').exists()).toBe(false);
   });
 });
+
+describe('the server refusing a field (422)', () => {
+  it('shows the reason under that field', async () => {
+    const wrapper = await mountEdit(stored());
+    vi.spyOn(restaurantApi, 'updatePromotion').mockRejectedValue(
+      Object.assign(new Error('Validation failed'), {
+        status: 422, details: [{ field: 'minSubtotal', issue: 'must be an amount with at most 2 decimals' }],
+      }),
+    );
+    await wrapper.find('form').trigger('submit');
+    await flushPromises();
+    expect(wrapper.text()).toContain('must be an amount with at most 2 decimals');
+  });
+
+  it('toasts a reason the form has no place for', async () => {
+    const wrapper = await mountEdit(stored());
+    const toast = vi.spyOn(useUiStore(), 'toastError');
+    vi.spyOn(restaurantApi, 'updatePromotion').mockRejectedValue(
+      Object.assign(new Error('Validation failed'), { status: 422, details: [{ field: 'kind', issue: 'is not allowed' }] }),
+    );
+    await wrapper.find('form').trigger('submit');
+    await flushPromises();
+    expect(toast).toHaveBeenCalledWith('is not allowed');
+  });
+});

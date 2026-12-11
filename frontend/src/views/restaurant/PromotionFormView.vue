@@ -71,6 +71,12 @@ onMounted(async () => {
   }
 });
 
+// The fields that show their own error under the input.
+const SHOWN_FIELDS = [
+  'name', 'value', 'maxDiscountAmount', 'foodItemIds', 'categoryIds', 'buyItemId', 'buyQuantity',
+  'freeQuantity', 'minSubtotal', 'startsAt', 'endsAt',
+];
+
 /** Only the fields the chosen kind uses are sent; the server refuses the rest. */
 function payload() {
   const f = form.value;
@@ -111,6 +117,9 @@ async function save() {
   } catch (err) {
     if (err.status === 422 && err.details?.length) {
       errors.value = Object.fromEntries(err.details.map((d) => [d.field, d.issue]));
+      // A field this form has no place for would otherwise fail silently.
+      const unshown = err.details.find((d) => !SHOWN_FIELDS.includes(d.field));
+      if (unshown) ui.toastError(unshown.issue);
     } else {
       ui.toastError(err.details?.[0]?.issue ?? err.message);
     }
@@ -155,6 +164,7 @@ async function save() {
         <div v-if="form.kind === 'PERCENT'">
           <label for="promo-cap" class="field-label">{{ t('Maximum discount (EGP, optional)') }}</label>
           <input id="promo-cap" v-model="form.maxDiscountAmount" type="number" min="0.01" step="0.01" class="field-input">
+          <p v-if="errors.maxDiscountAmount" class="mt-1 text-sm text-rose-700" role="alert">{{ errors.maxDiscountAmount }}</p>
         </div>
         <fieldset>
           <legend class="field-label">{{ t('Applies to (leave empty for the whole order)') }}</legend>
@@ -183,10 +193,12 @@ async function save() {
           <div>
             <label for="promo-buy" class="field-label">{{ t('Buy') }}</label>
             <input id="promo-buy" v-model="form.buyQuantity" type="number" min="1" max="20" class="field-input">
+            <p v-if="errors.buyQuantity" class="mt-1 text-sm text-rose-700" role="alert">{{ errors.buyQuantity }}</p>
           </div>
           <div>
             <label for="promo-free" class="field-label">{{ t('Get free') }}</label>
             <input id="promo-free" v-model="form.freeQuantity" type="number" min="1" max="20" class="field-input">
+            <p v-if="errors.freeQuantity" class="mt-1 text-sm text-rose-700" role="alert">{{ errors.freeQuantity }}</p>
           </div>
         </div>
       </template>
@@ -194,11 +206,13 @@ async function save() {
       <div>
         <label for="promo-min" class="field-label">{{ t('Minimum order (EGP, optional)') }}</label>
         <input id="promo-min" v-model="form.minSubtotal" type="number" min="0" step="0.01" class="field-input">
+        <p v-if="errors.minSubtotal" class="mt-1 text-sm text-rose-700" role="alert">{{ errors.minSubtotal }}</p>
       </div>
       <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div>
           <label for="promo-start" class="field-label">{{ t('Starts (optional)') }}</label>
           <input id="promo-start" v-model="form.startsAt" type="datetime-local" class="field-input">
+          <p v-if="errors.startsAt" class="mt-1 text-sm text-rose-700" role="alert">{{ errors.startsAt }}</p>
         </div>
         <div>
           <label for="promo-end" class="field-label">{{ t('Ends (optional)') }}</label>
