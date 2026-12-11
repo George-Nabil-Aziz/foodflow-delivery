@@ -5,6 +5,7 @@ import { discoveryApi } from '../../services/api.js';
 import { useAddToCart } from '../../composables/useAddToCart.js';
 import { formatMoney } from '../../utils/money.js';
 import { UNAVAILABLE_REASON_LABEL } from '../../utils/orderStatus.js';
+import { promotionText } from '../../utils/promotions.js';
 import AppSpinner from '../../components/shared/AppSpinner.vue';
 import RatingStars from '../../components/shared/RatingStars.vue';
 import EmptyState from '../../components/shared/EmptyState.vue';
@@ -98,8 +99,8 @@ onMounted(load);
           <ul v-if="restaurant.promotions?.length" class="mt-3 space-y-1" data-testid="restaurant-promotions">
             <li v-for="promo in restaurant.promotions" :key="promo.id"
                 class="rounded-lg border border-emerald-300 bg-emerald-50 px-3 py-2 text-sm text-emerald-900">
-              <strong>{{ promo.name }}</strong>
-              <template v-if="promo.description"> &mdash; {{ promo.description }}</template>
+              <strong>{{ promo.name }}</strong> &mdash; {{ promotionText(promo) }}
+              <span v-if="promo.description" class="block">{{ promo.description }}</span>
               <span class="block text-xs">{{ t('Applied automatically in your cart') }}</span>
             </li>
           </ul>
