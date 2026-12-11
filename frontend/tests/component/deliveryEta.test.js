@@ -37,6 +37,13 @@ describe('DeliveryEta', () => {
     expect(wrapper.text()).toContain('Running late');
   });
 
+  it('turns to running late on its own when the window passes on an open page', async () => {
+    const wrapper = mount(DeliveryEta, { props: { eta: eta() } });
+    expect(wrapper.text()).toContain('Arrives around');
+    await vi.advanceTimersByTimeAsync(25 * 60_000);
+    expect(wrapper.text()).toContain('Running late');
+  });
+
   it('renders nothing without an estimate', () => {
     const wrapper = mount(DeliveryEta, { props: { eta: null } });
     expect(wrapper.find('[data-testid="delivery-eta"]').exists()).toBe(false);
