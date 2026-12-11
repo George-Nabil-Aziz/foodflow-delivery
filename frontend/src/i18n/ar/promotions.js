@@ -65,6 +65,7 @@ export default {
   "Your code {code} is not used: the restaurant's promotion saves you more.":
     'لم يُستخدم كودك {code}: عرض المطعم يوفّر لك أكثر.',
   'Applied automatically in your cart': 'يُطبَّق تلقائيًا في سلتك',
+  'not used': 'غير مستخدم',
 
   // API: error.message (PUBLIC_MESSAGES)
   'This promotion was switched off by FoodFlow.': 'أوقفت FoodFlow هذا العرض.',

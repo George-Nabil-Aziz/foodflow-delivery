@@ -68,7 +68,9 @@ async function remove() {
     <div v-if="cart.discount" class="flex items-center justify-between gap-2 rounded-lg border border-emerald-300 bg-emerald-50 px-3 py-2 text-sm text-emerald-900">
       <span>
         <span class="font-semibold">{{ cart.discount.code }}</span>
-        &mdash; {{ t('you save {amount}', { amount: formatMoney(cart.discount.amount) }) }}
+        <!-- Beaten by the restaurant's promotion: kept on the cart, saving nothing (spec-22). -->
+        &mdash; <template v-if="cart.discount.outranked">{{ t('not used') }}</template>
+        <template v-else>{{ t('you save {amount}', { amount: formatMoney(cart.discount.amount) }) }}</template>
       </span>
       <button type="button" class="action-link text-xs underline" :disabled="busy" @click="remove">
         {{ t('Remove') }}

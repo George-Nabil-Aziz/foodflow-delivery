@@ -5,6 +5,7 @@ import { addressApi, cartApi, paymentApi } from '@/services/api.js';
 import CheckoutView from '@/views/customer/CheckoutView.vue';
 import DevDiscountCodes from '@/components/customer/DevDiscountCodes.vue';
 import DiscountCodeField from '@/components/customer/DiscountCodeField.vue';
+import { useCartStore } from '@/stores/cart.store.js';
 
 vi.mock('vue-router', () => ({
   useRouter: () => ({ push: vi.fn() }),
@@ -84,5 +85,18 @@ describe('development discount codes', () => {
 
     expect(cartApi.applyDiscount).toHaveBeenCalledWith('SAVE50');
     expect(wrapper.text()).toContain('SAVE50');
+  });
+});
+
+/** spec-22 BR-PR4: a code the promotion beats stays on the cart but saves nothing. */
+describe('a code the promotion outranks', () => {
+  it('says "not used" rather than "you save 0.00"', async () => {
+    const cart = useCartStore();
+    cart.cart = { ...cartEnvelope.data, discount: { code: 'SAVE10', amount: '0.00', outranked: true } };
+    const wrapper = mount(DiscountCodeField);
+    await flushPromises();
+    expect(wrapper.text()).toContain('SAVE10');
+    expect(wrapper.text()).toContain('not used');
+    expect(wrapper.text()).not.toContain('you save');
   });
 });
