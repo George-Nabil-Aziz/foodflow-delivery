@@ -5,6 +5,7 @@ import { useUiStore } from '../../stores/ui.store.js';
 import { formatMoney } from '../../utils/money.js';
 import { formatDateTime } from '../../utils/datetime.js';
 import { t } from '../../i18n/index.js';
+import { walletEntryLabel, walletEntryReason } from '../../utils/wallet.js';
 import AppSpinner from '../../components/shared/AppSpinner.vue';
 import ErrorState from '../../components/shared/ErrorState.vue';
 import AppButton from '../../components/shared/AppButton.vue';
@@ -23,13 +24,6 @@ const loading = ref(true);
 const error = ref(null);
 const redeeming = ref(false);
 
-const ENTRY_LABEL = {
-  ADMIN_CREDIT: 'Credit from FoodFlow',
-  COMPLAINT_REFUND: 'Complaint refund',
-  ORDER_PAYMENT: 'Paid for an order',
-  ORDER_RETURN: 'Returned from a cancelled order',
-  POINTS_REDEMPTION: 'Points redeemed',
-};
 const POINTS_LABEL = { EARNED: 'Earned on an order', REDEEMED: 'Redeemed for credit' };
 
 async function load() {
@@ -105,8 +99,8 @@ onMounted(load);
         <ul v-else class="mt-2 divide-y divide-slate-100 text-sm">
           <li v-for="entry in entries" :key="entry.id" class="flex justify-between gap-3 py-2">
             <span>
-              <span class="text-slate-900">{{ t(ENTRY_LABEL[entry.kind] ?? entry.kind) }}</span>
-              <span v-if="entry.reason" class="block text-slate-600">{{ entry.reason }}</span>
+              <span class="text-slate-900">{{ walletEntryLabel(entry) }}</span>
+              <span v-if="entry.reason" class="block text-slate-600">{{ walletEntryReason(entry) }}</span>
               <span class="block text-xs text-slate-500">{{ formatDateTime(entry.createdAt) }}</span>
             </span>
             <span :class="Number(entry.amount) > 0 ? 'text-emerald-800' : 'text-slate-800'">{{ signed(entry.amount) }}</span>

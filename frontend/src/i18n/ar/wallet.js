@@ -13,6 +13,7 @@ export default {
   'You earn 1 point for every {n} EGP of food on a delivered order. {points} points = {value}.':
     'تكسب نقطة واحدة لكل {n} ج.م من الطعام في كل طلب يتم توصيله. {points} نقطة = {value}.',
   'Redeem {points} points for {value}': 'استبدل {points} نقطة بـ {value}',
+  '{points} points': '{points} نقطة',
   'Points redeemed': 'تم استبدال النقاط',
   'Wallet history': 'سجل المحفظة',
   'No wallet activity yet.': 'لا يوجد نشاط في المحفظة بعد.',

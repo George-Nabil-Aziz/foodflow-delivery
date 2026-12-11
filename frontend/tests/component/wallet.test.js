@@ -82,3 +82,43 @@ describe('the admin wallet dialog', () => {
     expect(wrapper.find('[data-testid="admin-wallet-balance"]').text()).toContain('75.00');
   });
 });
+
+/** The admin reads the same history as the customer: labels, money, Arabic. */
+describe('the admin wallet history', () => {
+  it('names each entry and formats its amount instead of printing the raw values', async () => {
+    setLocale('ar');
+    vi.spyOn(adminApi, 'customerWallet').mockResolvedValue({
+      data: {
+        ...summary(), pointsEntries: [],
+        entries: [
+          { id: 'e1', kind: 'POINTS_REDEMPTION', amount: '10.00', reason: '100 points', createdAt: '2026-11-05T10:00:00Z' },
+          { id: 'e2', kind: 'ORDER_PAYMENT', amount: '-20.00', reason: null, createdAt: '2026-11-04T10:00:00Z' },
+        ],
+      },
+    });
+    const wrapper = mount(CustomerWalletDialog, { props: { open: false, user: { id: 'u1', fullName: 'Mona' } } });
+    await wrapper.setProps({ open: true });
+    await flushPromises();
+
+    const text = wrapper.text();
+    expect(text).not.toContain('POINTS_REDEMPTION');
+    expect(text).not.toContain('ORDER_PAYMENT');
+    expect(text).not.toContain('100 points');
+    expect(text).toContain('100 نقطة');
+    expect(text).toContain('ج.م');
+  });
+});
+
+describe('the customer wallet history in Arabic', () => {
+  it('translates a points redemption\'s reason', async () => {
+    setLocale('ar');
+    mockWallet();
+    walletApi.entries.mockResolvedValue(list([
+      { id: 'e9', kind: 'POINTS_REDEMPTION', amount: '20.00', reason: '200 points', createdAt: '2026-11-05T10:00:00Z' },
+    ]));
+    const wrapper = mount(WalletView);
+    await flushPromises();
+    expect(wrapper.text()).toContain('200 نقطة');
+    expect(wrapper.text()).not.toContain('200 points');
+  });
+});
