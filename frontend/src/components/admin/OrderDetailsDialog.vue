@@ -100,7 +100,10 @@ const fields = computed(() => {
     ...(o.scheduledFor ? [{ label: t('Scheduled for'), value: formatDateTime(o.scheduledFor) }] : []),
     ...(o.eta ? [{
       label: t('Estimated delivery'),
-      value: `${formatTime(o.eta.earliest)}–${formatTime(o.eta.latest)}${o.eta.rough ? ` ${t('(rough estimate)')}` : ''}`,
+      // Past its window it says so, as the customer and restaurant pages do (FR-19.9).
+      value: new Date(o.eta.latest).getTime() < Date.now()
+        ? t('Running late, expected soon')
+        : `${formatTime(o.eta.earliest)}–${formatTime(o.eta.latest)}${o.eta.rough ? ` ${t('(rough estimate)')}` : ''}`,
     }] : []),
     ...(o.deliveredAt ? [{ label: t('Delivered'), value: formatDateTime(o.deliveredAt) }] : []),
     ...(o.cancelledAt ? [
