@@ -110,3 +110,14 @@ describe('an order that finishes while the page is open', () => {
     expect(wrapper.exists()).toBe(true);
   });
 });
+
+/** spec-23: the slot may be tomorrow, so no time-only window while SCHEDULED. */
+describe('a scheduled order', () => {
+  it('shows the scheduled banner and no arrival window', async () => {
+    const wrapper = await mountPage(baseOrder({
+      status: 'SCHEDULED', scheduledFor: '2099-11-11T12:00:00Z', eta,
+    }));
+    expect(wrapper.find('[data-testid="scheduled-banner"]').exists()).toBe(true);
+    expect(wrapper.text()).not.toContain('Arrives around');
+  });
+});

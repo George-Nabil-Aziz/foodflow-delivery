@@ -198,7 +198,8 @@ async function submitReview() {
         <section class="space-y-4 lg:col-span-2">
           <div class="card p-4">
             <h2 class="font-semibold text-slate-900">{{ t('Progress') }}</h2>
-            <DeliveryEta :eta="displayEta" class="mt-2" />
+            <!-- A scheduled order's window is its slot, maybe on another day: the banner below says when. -->
+            <DeliveryEta v-if="displayStatus !== 'SCHEDULED'" :eta="displayEta" class="mt-2" />
 
             <p v-if="order.cancellationReason"
                class="mt-3 rounded-lg border border-slate-300 bg-slate-50 px-3 py-2 text-sm text-slate-800">

@@ -116,6 +116,7 @@ CREATE INDEX idx_orders_release ON orders (release_at) WHERE status = 'SCHEDULED
 - `DeliveryTimePicker.vue` in `CheckoutView`; `canPlace` uses `canSchedule` for a later slot; a `SLOT_UNAVAILABLE` message.
 - `orderStatus.js`: `SCHEDULED` label and colour; customers may cancel it.
 - Customer order page banner, order list "for {time}", admin "Scheduled for".
+- While `SCHEDULED`, the customer order page shows the banner (date and time) instead of the spec-19 arrival window, which has no date.
 - Arabic in `i18n/ar/scheduling.js`.
 
 ## Backend Requirements
