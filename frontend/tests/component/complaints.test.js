@@ -91,3 +91,29 @@ describe('the admin queue', () => {
     expect(review).toHaveBeenCalledWith('c1');
   });
 });
+
+describe('answering the last complaint on the last page', () => {
+  it('moves back a page instead of showing an empty list', async () => {
+    const pageOne = Array.from({ length: 20 }, (_, i) => complaint({ id: `c${i}` }));
+    let open = [...pageOne, complaint({ id: 'c20', status: 'OPEN' })];
+    vi.spyOn(adminApi, 'complaints').mockImplementation(async ({ page }) => {
+      const data = open.slice((page - 1) * 20, page * 20);
+      return { data, meta: { pagination: { page, totalPages: Math.max(1, Math.ceil(open.length / 20)), total: open.length } } };
+    });
+    vi.spyOn(adminApi, 'reviewComplaint').mockImplementation(async (id) => {
+      open = open.filter((c) => c.id !== id); // it leaves the OPEN filter
+      return { data: {} };
+    });
+    const wrapper = mount(AdminComplaintsView);
+    await flushPromises();
+    wrapper.findComponent({ name: 'AppPagination' }).vm.$emit('change', 2);
+    await flushPromises();
+    expect(wrapper.findAll('button').filter((b) => b.text() === 'Start review')).toHaveLength(1);
+
+    await wrapper.findAll('button').find((b) => b.text() === 'Start review').trigger('click');
+    await flushPromises();
+
+    expect(adminApi.complaints).toHaveBeenLastCalledWith(expect.objectContaining({ page: 1 }));
+    expect(wrapper.findAll('button').filter((b) => b.text() === 'Start review')).toHaveLength(20);
+  });
+});

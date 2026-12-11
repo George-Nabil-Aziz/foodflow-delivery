@@ -34,6 +34,11 @@ async function load(page = 1) {
     if (filters.value.status) params.status = filters.value.status;
     if (filters.value.category) params.category = filters.value.category;
     const res = await adminApi.complaints(params);
+    // The last item of the last page was just answered: show the page before it.
+    if (res.data.length === 0 && page > 1) {
+      await load(page - 1);
+      return;
+    }
     complaints.value = res.data;
     pagination.value = res.meta.pagination ?? { page: 1, totalPages: 1, total: res.data.length };
   } catch (err) {
