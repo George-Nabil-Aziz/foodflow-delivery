@@ -3,7 +3,7 @@ import { computed } from 'vue';
 import { useCartStore } from '../../stores/cart.store.js';
 import { formatMoney } from '../../utils/money.js';
 import { UNAVAILABLE_REASON_LABEL } from '../../utils/orderStatus.js';
-import { t } from '../../i18n/index.js';
+import { locale, t } from '../../i18n/index.js';
 
 /**
  * What "order again" could not do as asked (spec-21): lines not re-added and
@@ -54,7 +54,8 @@ const hasNews = computed(() => {
       <ul class="mt-1 list-disc space-y-1 ps-5">
         <li v-for="(line, index) in report.notAdded" :key="index">
           {{ line.quantity }} &times; {{ line.name }} &mdash; {{ t(REASON_TEXT[line.reason] ?? line.reason) }}
-          <span v-if="line.detail" class="text-amber-800">({{ line.detail }})</span>
+          <!-- The server's detail is English prose; the reason above already says it in Arabic. -->
+          <span v-if="line.detail && locale === 'en'" class="text-amber-800">({{ line.detail }})</span>
         </li>
       </ul>
     </template>

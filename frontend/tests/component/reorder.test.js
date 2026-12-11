@@ -97,4 +97,17 @@ describe('ReorderReport', () => {
     cart.reorderReport = { notAdded: [{ name: 'X', quantity: 1, reason: 'ITEM_REMOVED' }], priceChanges: [], restaurant: null };
     expect(mount(ReorderReport).text()).toContain('لم يعد في القائمة');
   });
+
+  it('keeps the server\'s English detail out of the Arabic report', () => {
+    const cart = useCartStore();
+    cart.reorderReport = {
+      notAdded: [{ name: 'Mixed Grill', quantity: 1, reason: 'OPTION_UNAVAILABLE', detail: '"Cheese" (Extras) is currently unavailable.' }],
+      priceChanges: [], restaurant: null,
+    };
+    expect(mount(ReorderReport).text()).toContain('Cheese');
+    setLocale('ar');
+    const text = mount(ReorderReport).text();
+    expect(text).not.toContain('currently unavailable');
+    expect(text).toContain('Mixed Grill');
+  });
 });
