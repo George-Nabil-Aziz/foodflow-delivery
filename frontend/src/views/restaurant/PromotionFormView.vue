@@ -33,6 +33,9 @@ const form = ref({
 });
 
 const isBxgy = computed(() => form.value.kind === 'BUY_X_GET_Y');
+// On edit, "Active" is switched through its own endpoint, which refuses to
+// switch back on a promotion FoodFlow turned off (BR-PR9); the PUT ignores it.
+const loaded = ref({ isActive: true, disabledByAdmin: false });
 /**
  * The datetime-local control wants local time without a zone; saving reads it
  * back as local time, so the two must match or every save shifts the window.
@@ -58,6 +61,7 @@ onMounted(async () => {
         buyQuantity: p.buyQuantity ?? 1, freeQuantity: p.freeQuantity ?? 1,
         startsAt: toLocalInput(p.startsAt), endsAt: toLocalInput(p.endsAt), isActive: p.isActive,
       };
+      loaded.value = { isActive: p.isActive, disabledByAdmin: p.disabledByAdmin === true };
     }
   } catch (err) {
     if (err.status === 404) missing.value = true;
@@ -94,8 +98,14 @@ async function save() {
   }
   saving.value = true;
   try {
-    if (isEdit.value) await restaurantApi.updatePromotion(props.id, payload());
-    else await restaurantApi.createPromotion(payload());
+    if (isEdit.value) {
+      await restaurantApi.updatePromotion(props.id, payload());
+      if (form.value.isActive !== loaded.value.isActive) {
+        await restaurantApi.setPromotionActive(props.id, form.value.isActive);
+      }
+    } else {
+      await restaurantApi.createPromotion(payload());
+    }
     ui.toastSuccess(isEdit.value ? t('Promotion updated') : t('Promotion created'));
     router.push({ name: 'restaurant-promotions' });
   } catch (err) {
@@ -196,7 +206,8 @@ async function save() {
           <p v-if="errors.endsAt" class="mt-1 text-sm text-rose-700" role="alert">{{ errors.endsAt }}</p>
         </div>
       </div>
-      <label class="inline-flex items-center gap-2 text-sm">
+      <p v-if="loaded.disabledByAdmin" class="text-sm text-rose-800">{{ t('FoodFlow switched this promotion off.') }}</p>
+      <label v-else class="inline-flex items-center gap-2 text-sm">
         <input v-model="form.isActive" type="checkbox"> {{ t('Active') }}
       </label>
 

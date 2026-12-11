@@ -53,3 +53,32 @@ describe('editing a promotion (spec-22)', () => {
     });
   });
 });
+
+describe('switching a promotion off from the edit form', () => {
+  it('uses the switch endpoint when "Active" changes', async () => {
+    const wrapper = await mountEdit(stored());
+    vi.spyOn(restaurantApi, 'updatePromotion').mockResolvedValue({ data: stored() });
+    const setActive = vi.spyOn(restaurantApi, 'setPromotionActive').mockResolvedValue({ data: stored({ isActive: false }) });
+
+    await wrapper.find('input[type="checkbox"]').setValue(false);
+    await wrapper.find('form').trigger('submit');
+    await flushPromises();
+
+    expect(setActive).toHaveBeenCalledWith('p1', false);
+  });
+
+  it('leaves it alone when "Active" did not change', async () => {
+    const wrapper = await mountEdit(stored());
+    vi.spyOn(restaurantApi, 'updatePromotion').mockResolvedValue({ data: stored() });
+    const setActive = vi.spyOn(restaurantApi, 'setPromotionActive');
+    await wrapper.find('form').trigger('submit');
+    await flushPromises();
+    expect(setActive).not.toHaveBeenCalled();
+  });
+
+  it('offers no switch on a promotion FoodFlow turned off', async () => {
+    const wrapper = await mountEdit(stored({ isActive: false, disabledByAdmin: true }));
+    expect(wrapper.text()).toContain('FoodFlow switched this promotion off.');
+    expect(wrapper.find('input[type="checkbox"]').exists()).toBe(false);
+  });
+});
