@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { mount, flushPromises } from '@vue/test-utils';
 import { setActivePinia, createPinia } from 'pinia';
+import StatusBadge from '@/components/shared/StatusBadge.vue';
 import { orderApi } from '@/services/api.js';
 import OrderDetailView from '@/views/customer/OrderDetailView.vue';
 import { setLocale } from '@/i18n/index.js';
@@ -38,6 +39,8 @@ const baseOrder = (overrides = {}) => ({
   payment: null, ...overrides,
 });
 
+const eta = { earliest: '2026-11-10T11:00:00Z', latest: '2099-11-10T11:30:00Z', rough: false };
+
 async function mountPage(order) {
   vi.spyOn(orderApi, 'get').mockResolvedValue({ data: order });
   const wrapper = mount(OrderDetailView, {
@@ -55,5 +58,24 @@ describe('paying for a scheduled card order', () => {
       payment: { status: 'INITIATED', amount: '115.00', currency: 'EGP' },
     }));
     expect(wrapper.find('[data-testid="payment-form"]').exists()).toBe(true);
+  });
+});
+
+/** spec-19 FR-19.6 */
+describe('cancelling from the order page', () => {
+  it('shows Cancelled at once, even after a poll tick delivered a PENDING payload', async () => {
+    const wrapper = await mountPage(baseOrder({ eta }));
+    live.current.data.value = { status: 'PENDING', timeline: [], eta };
+    await flushPromises();
+    expect(wrapper.find('[data-testid="delivery-eta"]').exists()).toBe(true);
+
+    vi.spyOn(orderApi, 'cancel').mockResolvedValue({ data: baseOrder({ status: 'CANCELLED', eta: null }) });
+    await wrapper.findAll('button').find((b) => b.text() === 'Cancel order').trigger('click');
+    await flushPromises();
+
+    expect(live.current.stop).toHaveBeenCalled();
+    expect(wrapper.findComponent(StatusBadge).text()).toBe('Cancelled');
+    expect(wrapper.find('[data-testid="delivery-eta"]').exists()).toBe(false);
+    expect(wrapper.text()).not.toContain('Cancel order');
   });
 });

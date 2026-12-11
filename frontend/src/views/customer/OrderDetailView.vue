@@ -130,6 +130,8 @@ async function cancel() {
   try {
     order.value = (await orderApi.cancel(route.params.id)).data;
     polling.stop();
+    // A payload from an earlier tick would otherwise keep winning over `order`.
+    polling.data.value = null;
     ui.toast('Your order was cancelled');
   } catch (err) {
     ui.toastError(err.details?.[0]?.issue ?? err.message);
