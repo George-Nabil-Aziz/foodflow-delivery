@@ -1,10 +1,11 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { mount, flushPromises } from '@vue/test-utils';
 import { setActivePinia, createPinia } from 'pinia';
-import { adminApi, complaintApi } from '@/services/api.js';
+import { adminApi, complaintApi, restaurantApi } from '@/services/api.js';
 import ComplaintDialog from '@/components/customer/ComplaintDialog.vue';
 import ComplaintCard from '@/components/shared/ComplaintCard.vue';
 import AdminComplaintsView from '@/views/admin/ComplaintsView.vue';
+import RestaurantComplaintsView from '@/views/restaurant/ComplaintsView.vue';
 import { setLocale } from '@/i18n/index.js';
 
 const push = vi.fn();
@@ -160,5 +161,17 @@ describe('searching the admin queue', () => {
     await wrapper.find('#complaint-search').setValue('Olive');
     await flushPromises();
     expect(list).toHaveBeenLastCalledWith(expect.objectContaining({ q: 'Olive', status: 'OPEN', page: 1 }));
+  });
+});
+
+describe('the restaurant\'s complaints', () => {
+  it('filters by status', async () => {
+    const list = vi.spyOn(restaurantApi, 'complaints').mockResolvedValue({ data: [], meta: {} });
+    const wrapper = mount(RestaurantComplaintsView);
+    await flushPromises();
+    expect(list).toHaveBeenLastCalledWith({ page: 1, limit: 20 });
+    await wrapper.find('#restaurant-complaint-status').setValue('RESOLVED');
+    await flushPromises();
+    expect(list).toHaveBeenLastCalledWith({ page: 1, limit: 20, status: 'RESOLVED' });
   });
 });
