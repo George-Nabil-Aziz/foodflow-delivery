@@ -219,7 +219,8 @@ async function reactivate(code) {
                 </span>
               </td>
               <td :data-label="t('Actions')" class="p-3">
-                <span class="flex flex-wrap gap-x-4 gap-y-2">
+                <!-- One line, like every other admin table: Delete stays beside the other actions. -->
+                <span class="flex items-center gap-x-4 gap-y-2">
                   <RouterLink :to="{ name: 'admin-discount-code-edit', params: { id: code.id } }"
                               class="action-link text-brand-700 hover:underline">
                     {{ t('Edit') }}
