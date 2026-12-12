@@ -84,6 +84,20 @@ async function approve(driver) {
   }
 }
 
+/** Back to work after a suspension (FR-9.2): the approval endpoint sets the profile ACTIVE again. */
+async function reactivate(driver) {
+  busy.value = driver.userId;
+  try {
+    await adminApi.approveDriver(driver.userId);
+    ui.toastSuccess(t('{name} reactivated', { name: driver.fullName }));
+    await load();
+  } catch (err) {
+    ui.toastError(err.message);
+  } finally {
+    busy.value = null;
+  }
+}
+
 function askSuspend(driver) {
   dialog.value = {
     open: true,
@@ -227,6 +241,12 @@ async function restore(driver) {
                             :disabled="busy === d.userId" class="action-link text-brand-700 hover:underline"
                             @click="approve(d)">
                       {{ t('Approve') }}
+                    </button>
+                    <!-- FR-9.2: a suspended driver can be reactivated; this also keeps Delete in its place. -->
+                    <button v-else-if="d.status === 'SUSPENDED'" type="button"
+                            :disabled="busy === d.userId" class="action-link text-brand-700 hover:underline"
+                            @click="reactivate(d)">
+                      {{ t('Reactivate') }}
                     </button>
                     <button type="button" :disabled="busy === d.userId"
                             class="action-link action-delete text-red-700 hover:underline" @click="askDelete(d)">

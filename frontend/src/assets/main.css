@@ -516,6 +516,12 @@ html[lang='ar'] * {
   text-decoration: none !important;
 }
 
+/* The action before Delete (Suspend, Approve, Reactivate...) takes one width, so
+   Delete sits in the same place on every row whatever that action says. */
+.table-cards td:last-child button:has(+ button.action-delete) {
+  min-width: 6.75rem;
+}
+
 /* Delete is the one destructive row action: a solid red button, white text. */
 .table-cards td:last-child button.action-delete {
   border-color: rgb(185 28 28);
