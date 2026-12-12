@@ -78,7 +78,12 @@ delivery and locks the card option while the wallet covers the whole order.
 ### Assumption A-WL2 — points are not taken back
 
 A cancelled order never earned points (they come at DELIVERED); a delivered
-order whose complaint is refunded (spec-25) keeps its points.
+order whose complaint is refunded (spec-25) keeps its points. Confirmed (owner's decision, December 2026).
+
+### Decision D-WL4 — the driver's lists show the order total (owner's decision, December 2026)
+
+The driver's dashboard, offers and history show `totalAmount`; only the
+active delivery shows `amountDue`, the cash to collect. Kept as is.
 
 ### Assumption A-WL3 — admin credits are capped at 5,000 EGP each
 

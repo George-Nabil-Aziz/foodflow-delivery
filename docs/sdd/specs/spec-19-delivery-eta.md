@@ -90,7 +90,9 @@ out-for-delivery estimate from the driver's position while it moves.
 ### Assumption A-ETA5 — the time zone of the window
 
 The window is sent as UTC instants and formatted by the browser, like every
-other time in the app; for the Egyptian audience that is Cairo time.
+other time in the app; for the Egyptian audience that is Cairo time. Kept
+(owner's decision, December 2026): every time in the app, scheduled slots (spec-23) included, shows on
+the viewer's device clock, in its 12- or 24-hour style.
 
 ## Data Requirements
 

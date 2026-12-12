@@ -80,6 +80,12 @@ view for kitchen planning is out of scope.
 The restaurant gets the same `order.created` event and `NEW_ORDER` message as
 for an order placed now; the customer already got `ORDER_PLACED` at placement.
 
+### Decision D-SO5 — slots show on the device clock (owner's decision, December 2026)
+
+The server checks slots in the platform time zone (BR-SO1); the picker and
+every place that shows a slot use the viewer's device clock, like every other
+time in the app (spec-19 A-ETA5).
+
 ### Assumption A-SO4 — admin placement stays "now"
 
 The admin "Make an order" form does not schedule.

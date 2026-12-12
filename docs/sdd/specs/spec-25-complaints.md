@@ -57,7 +57,7 @@ complaint, and complaints about a driver separately from the order.
 | BR-CP4 | The workflow is `OPEN → IN_REVIEW → RESOLVED | REJECTED`; the last two are final; the change is made under a row lock | `COMPLAINT_TRANSITIONS`, `findForUpdate` |
 | BR-CP5 | A refund goes to the wallet only, never above what the customer paid (wallet part, card payment, or cash collected on delivery) minus what a cancellation already returned to the card or the wallet; a card refund in flight or failed counts as returned. The database refuses a refund on anything but a resolved complaint | `resolve`, `refundable`, `chk_complaints_refund` |
 | BR-CP6 | An answer needs a reply (the database refuses an answered complaint without one); every step is audited | schemas, `chk_complaints_answer`, `complaintStep` |
-| BR-CP7 | The restaurant reads, never acts, and sees no customer contact details | `toRestaurantDto`, routes |
+| BR-CP7 | The restaurant reads, never acts, and sees no customer contact details; it does see support's reply and any refund amount (owner's decision, December 2026) | `toRestaurantDto`, routes |
 
 ### Assumption A-CP1 — one complaint per order
 

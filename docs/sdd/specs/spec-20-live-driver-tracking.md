@@ -43,7 +43,7 @@ browser tab is closed, and geocoding addresses without coordinates.
 | FR-20.6 | A `driver.location` event `{ orderId, latitude, longitude, updatedAt, estimatedDeliveryAt }` goes to the order's customer only; without the stream, the page polls `GET /api/orders/:id/tracking` |
 | FR-20.7 | `GET /api/orders/:id/tracking` returns `{ orderId, status, eta, restaurant: { name, position }, destination, driver }`, with `driver` only while OUT_FOR_DELIVERY |
 | FR-20.8 | `GET /api/admin/orders/:id/tracking` returns the same with `driver` for any non-terminal order with a driver |
-| FR-20.9 | The customer page shows a map with the driver, the restaurant and their address, and when the position was last updated; the admin order details show the same map |
+| FR-20.9 | The customer page shows a map with the driver, the restaurant and their address, and when the position was last updated; the admin order details show the same map once a driver with a position is on the order (FR-20.8); an order with no driver shows no map (owner's decision, December 2026) |
 | FR-20.10 | The driver page says whether the location is being shared, blocked or unsupported, in English and Arabic |
 
 ## Business Rules
