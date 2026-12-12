@@ -72,7 +72,8 @@ delivery fee or tax.
 
 No new payment method was added: an order the wallet covers entirely is a
 cash order with `amountDue = 0.00`, and the driver is told there is nothing to
-collect. A card cannot be used for it (BR-WL6).
+collect. A card cannot be used for it (BR-WL6): checkout switches to cash on
+delivery and locks the card option while the wallet covers the whole order.
 
 ### Assumption A-WL2 — points are not taken back
 

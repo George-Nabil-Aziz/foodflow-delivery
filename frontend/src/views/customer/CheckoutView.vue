@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onMounted, ref } from 'vue';
+import { computed, onMounted, ref, watch } from 'vue';
 import { RouterLink, useRouter } from 'vue-router';
 import { addressApi, orderApi, paymentApi, walletApi } from '../../services/api.js';
 import { useCartStore } from '../../stores/cart.store.js';
@@ -38,6 +38,8 @@ const walletMax = computed(() => Math.min(Number(walletBalance.value), Number(ca
 const walletPart = computed(() => (useWallet.value ? Number(walletAmount.value || 0) : 0));
 const amountDue = computed(() => Math.max(0, Number(cart.totals.total) - walletPart.value).toFixed(2));
 const walletCoversAll = computed(() => useWallet.value && Number(amountDue.value) === 0);
+// Nothing is left for a card (BR-WL6): the order goes as cash with nothing to collect (A-WL1).
+watch(walletCoversAll, (all) => { if (all) paymentMethod.value = 'CASH_ON_DELIVERY'; });
 
 onMounted(async () => {
   try {
@@ -208,7 +210,7 @@ async function placeOrder() {
               {{ t('Enter an amount up to {max}.', { max: formatMoney(walletMax) }) }}
             </p>
             <p v-else class="mt-1 text-sm text-slate-600">
-              {{ walletCoversAll ? t('Your wallet covers the whole order. Choose cash on delivery: there is nothing to collect.')
+              {{ walletCoversAll ? t('Your wallet covers the whole order: there is nothing to pay or collect.')
                 : t('Left to pay: {amount}', { amount: formatMoney(amountDue) }) }}
             </p>
           </div>
@@ -225,9 +227,10 @@ async function placeOrder() {
                 <span class="block text-slate-600">{{ t('Pay the driver when your order arrives.') }}</span>
               </span>
             </label>
-            <label v-if="cardEnabled" class="flex cursor-pointer items-start gap-3 rounded-lg border p-3"
-                   :class="paymentMethod === 'CARD' ? 'border-brand-500 bg-brand-50' : 'border-slate-200'">
-              <input v-model="paymentMethod" type="radio" value="CARD" class="mt-1">
+            <label v-if="cardEnabled" class="flex items-start gap-3 rounded-lg border p-3"
+                   :class="[paymentMethod === 'CARD' ? 'border-brand-500 bg-brand-50' : 'border-slate-200',
+                            walletCoversAll ? 'cursor-not-allowed opacity-60' : 'cursor-pointer']">
+              <input v-model="paymentMethod" type="radio" value="CARD" class="mt-1" :disabled="walletCoversAll">
               <span class="text-sm">
                 <span class="font-medium text-slate-900">{{ t('Card') }}</span>
                 <span class="block text-slate-600">

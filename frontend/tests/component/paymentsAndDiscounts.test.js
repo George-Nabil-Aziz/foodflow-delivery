@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { mount, flushPromises } from '@vue/test-utils';
 import { setActivePinia, createPinia } from 'pinia';
-import { addressApi, cartApi, paymentApi } from '@/services/api.js';
+import { addressApi, cartApi, paymentApi, walletApi } from '@/services/api.js';
 import CheckoutView from '@/views/customer/CheckoutView.vue';
 import DevDiscountCodes from '@/components/customer/DevDiscountCodes.vue';
 import DiscountCodeField from '@/components/customer/DiscountCodeField.vue';
@@ -58,6 +58,27 @@ describe('checkout payment options', () => {
     const wrapper = await mountCheckout(() => Promise.reject(new Error('offline')));
     expect(wrapper.find('input[value="CASH_ON_DELIVERY"]').exists()).toBe(true);
     expect(wrapper.find('input[value="CARD"]').exists()).toBe(false);
+  });
+});
+
+/** spec-24 BR-WL6 / A-WL1: a wallet that covers everything leaves nothing for a card. */
+describe('a wallet that covers the whole order', () => {
+  it('switches to cash on delivery and locks the card option', async () => {
+    vi.spyOn(cartApi, 'get').mockResolvedValue(cartEnvelope);
+    vi.spyOn(addressApi, 'list').mockResolvedValue({ data: [] });
+    vi.spyOn(paymentApi, 'config').mockResolvedValue({ data: { cardEnabled: true } });
+    vi.spyOn(walletApi, 'summary').mockResolvedValue({ data: { balance: '200.00', points: 0 } });
+    const wrapper = mount(CheckoutView);
+    await flushPromises();
+
+    await wrapper.find('input[value="CARD"]').setValue(true);
+    expect(wrapper.find('input[value="CARD"]').element.checked).toBe(true);
+    await wrapper.find('input[type="checkbox"]').setValue(true);
+    await flushPromises();
+
+    expect(wrapper.find('input[value="CASH_ON_DELIVERY"]').element.checked).toBe(true);
+    expect(wrapper.find('input[value="CARD"]').element.disabled).toBe(true);
+    expect(wrapper.text()).toContain('nothing to pay or collect');
   });
 });
 

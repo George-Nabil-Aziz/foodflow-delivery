@@ -32,8 +32,8 @@ export default {
   'Use my wallet ({amount} available)': 'استخدم محفظتي ({amount} متاح)',
   'Amount from the wallet': 'المبلغ من المحفظة',
   'Enter an amount up to {max}.': 'أدخل مبلغًا حتى {max}.',
-  'Your wallet covers the whole order. Choose cash on delivery: there is nothing to collect.':
-    'محفظتك تغطي الطلب كله. اختر الدفع عند الاستلام: لن يُحصَّل أي مبلغ.',
+  'Your wallet covers the whole order: there is nothing to pay or collect.':
+    'محفظتك تغطي الطلب كله: لا يوجد مبلغ للدفع أو التحصيل.',
   'Left to pay: {amount}': 'المتبقي للدفع: {amount}',
   'Paid from your wallet': 'مدفوع من محفظتك',
   'Left to pay': 'المتبقي للدفع',
