@@ -60,7 +60,7 @@ platform, free delivery, per-customer limits on promotions, happy-hour
 | BR-PR6 | Tax is on the discounted subtotal (A-03): a promotion is priced through `computeTotals` as a fixed discount | `computeTotals` |
 | BR-PR7 | The order keeps its own snapshot; editing or switching off a promotion never changes a placed order | `order_promotions` |
 | BR-PR8 | Targets are checked against the owner's own menu; another restaurant's id is refused like an unknown one | `assertTargets` |
-| BR-PR9 | An admin's deactivation is final for the owner; it is audited (`PROMOTION_DEACTIVATED`) | `disabled_by_admin`, `adminDeactivate` |
+| BR-PR9 | An admin's deactivation is final for the owner; it is audited (`PROMOTION_DEACTIVATED`), and its reason is kept on the promotion (`disabled_reason`, migration 027) and shown to the owner on the list and the edit form (owner's decision, December 2026) | `disabled_by_admin`, `adminDeactivate` |
 | BR-PR10 | Usage counts only orders that were not cancelled | `USAGE_JOIN` |
 
 ### Assumption A-PR1 — who funds a discount

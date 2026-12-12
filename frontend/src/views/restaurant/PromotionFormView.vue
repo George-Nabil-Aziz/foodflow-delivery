@@ -35,7 +35,7 @@ const form = ref({
 const isBxgy = computed(() => form.value.kind === 'BUY_X_GET_Y');
 // On edit, "Active" is switched through its own endpoint, which refuses to
 // switch back on a promotion FoodFlow turned off (BR-PR9); the PUT ignores it.
-const loaded = ref({ isActive: true, disabledByAdmin: false });
+const loaded = ref({ isActive: true, disabledByAdmin: false, disabledReason: null });
 /**
  * The datetime-local control wants local time without a zone; saving reads it
  * back as local time, so the two must match or every save shifts the window.
@@ -61,7 +61,7 @@ onMounted(async () => {
         buyQuantity: p.buyQuantity ?? 1, freeQuantity: p.freeQuantity ?? 1,
         startsAt: toLocalInput(p.startsAt), endsAt: toLocalInput(p.endsAt), isActive: p.isActive,
       };
-      loaded.value = { isActive: p.isActive, disabledByAdmin: p.disabledByAdmin === true };
+      loaded.value = { isActive: p.isActive, disabledByAdmin: p.disabledByAdmin === true, disabledReason: p.disabledReason ?? null };
     }
   } catch (err) {
     if (err.status === 404) missing.value = true;
@@ -220,7 +220,10 @@ async function save() {
           <p v-if="errors.endsAt" class="mt-1 text-sm text-rose-700" role="alert">{{ errors.endsAt }}</p>
         </div>
       </div>
-      <p v-if="loaded.disabledByAdmin" class="text-sm text-rose-800">{{ t('FoodFlow switched this promotion off.') }}</p>
+      <p v-if="loaded.disabledByAdmin" class="text-sm text-rose-800">
+        {{ t('FoodFlow switched this promotion off.') }}
+        <span v-if="loaded.disabledReason" class="block">{{ t('Reason: {reason}', { reason: loaded.disabledReason }) }}</span>
+      </p>
       <label v-else class="inline-flex items-center gap-2 text-sm">
         <input v-model="form.isActive" type="checkbox"> {{ t('Active') }}
       </label>

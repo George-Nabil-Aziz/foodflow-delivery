@@ -782,7 +782,7 @@ export const listPromotions = promotions.adminList;
 /** Switches a restaurant's promotion off for good, with the reason audited (spec-22 BR-PR9). */
 export async function deactivatePromotion(adminUserId, id, { reason }) {
   return withTransaction(async (trx) => {
-    const updated = await promotions.adminDeactivate(id, trx);
+    const updated = await promotions.adminDeactivate(id, reason, trx);
     await audit(
       { adminUserId, action: 'PROMOTION_DEACTIVATED', entityType: 'promotion', entityId: id,
         metadata: { name: updated.name, restaurantId: updated.restaurant.id, reason } },

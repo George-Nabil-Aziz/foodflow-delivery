@@ -71,6 +71,8 @@ const toDto = (row) => ({
   endsAt: row.ends_at,
   isActive: row.is_active,
   disabledByAdmin: row.disabled_by_admin,
+  // The admin's reason, shown to the owner (BR-PR9).
+  disabledReason: row.disabled_reason ?? null,
   state: row.state,
   stats: {
     usageCount: Number(row.usage_count ?? 0),
@@ -170,9 +172,9 @@ export async function adminList(query) {
 }
 
 /** Runs in the caller's transaction, so the admin's audit row commits with it. */
-export async function adminDeactivate(id, trx) {
+export async function adminDeactivate(id, reason, trx) {
   const row = await repo.findById(id, trx);
   if (!row) throw new NotFoundError('RESOURCE_NOT_FOUND');
-  await repo.update(id, { is_active: false, disabled_by_admin: true }, trx);
+  await repo.update(id, { is_active: false, disabled_by_admin: true, disabled_reason: reason }, trx);
   return toDto(await repo.findWithStats(id, trx));
 }

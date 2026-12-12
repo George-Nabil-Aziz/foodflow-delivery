@@ -66,10 +66,11 @@ describe('the owner\'s promotions page', () => {
   });
 
   it('offers no switch for a promotion FoodFlow turned off', async () => {
-    vi.spyOn(restaurantApi, 'promotions').mockResolvedValue(page([promo({ disabledByAdmin: true, isActive: false, state: 'DISABLED' })]));
+    vi.spyOn(restaurantApi, 'promotions').mockResolvedValue(page([promo({ disabledByAdmin: true, isActive: false, state: 'DISABLED', disabledReason: 'Below cost' })]));
     const wrapper = mount(PromotionsView);
     await flushPromises();
     expect(wrapper.text()).toContain('FoodFlow switched this promotion off.');
+    expect(wrapper.text()).toContain('Reason: Below cost');
     expect(wrapper.findAll('button').some((b) => b.text() === 'Switch on')).toBe(false);
   });
 });

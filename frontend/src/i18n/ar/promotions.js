@@ -66,6 +66,7 @@ export default {
     'لم يُستخدم كودك {code}: عرض المطعم يوفّر لك أكثر.',
   'Applied automatically in your cart': 'يُطبَّق تلقائيًا في سلتك',
   'not used': 'غير مستخدم',
+  'Reason: {reason}': 'السبب: {reason}',
 
   // API: error.message (PUBLIC_MESSAGES)
   'This promotion was switched off by FoodFlow.': 'أوقفت FoodFlow هذا العرض.',

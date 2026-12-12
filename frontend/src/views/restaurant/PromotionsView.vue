@@ -101,7 +101,10 @@ onMounted(() => load());
                        @click="toggle(promo)">
               {{ promo.isActive ? t('Switch off') : t('Switch on') }}
             </AppButton>
-            <p v-else class="text-sm text-rose-800">{{ t('FoodFlow switched this promotion off.') }}</p>
+            <p v-else class="text-sm text-rose-800">
+              {{ t('FoodFlow switched this promotion off.') }}
+              <span v-if="promo.disabledReason" class="block">{{ t('Reason: {reason}', { reason: promo.disabledReason }) }}</span>
+            </p>
           </div>
         </li>
       </ul>

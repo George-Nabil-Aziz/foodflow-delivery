@@ -77,8 +77,9 @@ describe('switching a promotion off from the edit form', () => {
   });
 
   it('offers no switch on a promotion FoodFlow turned off', async () => {
-    const wrapper = await mountEdit(stored({ isActive: false, disabledByAdmin: true }));
+    const wrapper = await mountEdit(stored({ isActive: false, disabledByAdmin: true, disabledReason: 'Below cost' }));
     expect(wrapper.text()).toContain('FoodFlow switched this promotion off.');
+    expect(wrapper.text()).toContain('Reason: Below cost');
     expect(wrapper.find('input[type="checkbox"]').exists()).toBe(false);
   });
 });

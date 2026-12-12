@@ -203,6 +203,10 @@ describe('admins oversee promotions', () => {
     expect(log.entity_id).toBe(promo.id);
     expect((await cartOf(customer)).promotion).toBeNull();
 
+    // The owner reads why (owner's decision, December 2026).
+    const owned = await request(app).get(`/api/restaurant/promotions/${promo.id}`).set(authHeader(owner));
+    expect(owned.body.data).toMatchObject({ disabledByAdmin: true, disabledReason: 'Below cost' });
+
     // The owner cannot switch it back on.
     const back = await request(app).patch(`/api/restaurant/promotions/${promo.id}/active`).set(authHeader(owner))
       .send({ isActive: true });
