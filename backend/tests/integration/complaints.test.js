@@ -31,6 +31,8 @@ const admin = (ctx, path, body = {}) => request(app).post(`/api/admin/complaints
 describe('a customer opens a complaint', () => {
   it('on their delivered order, naming the lines it concerns', async () => {
     const ctx = await setup();
+    const before = await request(app).get(`/api/orders/${ctx.order.id}`).set(authHeader(ctx.customer));
+    expect(before.body.data.hasComplaint).toBe(false);
     const res = await complain(ctx);
     expect(res.status).toBe(201);
     expect(res.body.data).toMatchObject({
@@ -39,6 +41,9 @@ describe('a customer opens a complaint', () => {
     });
     const mine = await request(app).get('/api/complaints').set(authHeader(ctx.customer));
     expect(mine.body.data).toHaveLength(1);
+    // The order page then says it was sent instead of offering another (spec-25).
+    const after = await request(app).get(`/api/orders/${ctx.order.id}`).set(authHeader(ctx.customer));
+    expect(after.body.data.hasComplaint).toBe(true);
   });
 
   it('on a cancelled order too', async () => {

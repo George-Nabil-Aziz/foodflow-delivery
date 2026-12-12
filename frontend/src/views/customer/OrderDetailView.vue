@@ -191,7 +191,12 @@ async function submitReview() {
         </div>
         <div class="flex flex-wrap items-center gap-2">
           <OrderAgainButton v-if="isTerminal(displayStatus)" :order-id="order.id" />
-          <AppButton v-if="canComplain" variant="secondary" size="sm" data-testid="report-problem" @click="complaintOpen = true">
+          <!-- One complaint per order (spec-25): once sent, it links to the answer instead. -->
+          <RouterLink v-if="order.hasComplaint" :to="{ name: 'complaints' }" data-testid="problem-reported"
+                      class="action-link text-sm text-brand-700 hover:underline">
+            {{ t('Problem reported') }}
+          </RouterLink>
+          <AppButton v-else-if="canComplain" variant="secondary" size="sm" data-testid="report-problem" @click="complaintOpen = true">
             {{ t('Report a problem') }}
           </AppButton>
           <StatusBadge :status="displayStatus" />

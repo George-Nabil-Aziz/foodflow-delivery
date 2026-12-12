@@ -313,3 +313,8 @@ export async function listUnassigned({ minutes }, trx) {
 export function hasReview(orderId, trx) {
   return db(trx)('reviews').where({ order_id: orderId }).first('id');
 }
+
+/** The order's complaint (spec-25: at most one), so the page can say it was sent. */
+export function hasComplaint(orderId, trx) {
+  return db(trx)('complaints').where({ order_id: orderId }).first('id');
+}

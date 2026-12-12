@@ -632,7 +632,7 @@ export async function listForCustomer(customerUserId, query) {
 export async function getCustomerOrder(customerUserId, orderId) {
   const order = await repo.findForCustomer(orderId, customerUserId);
   if (!order) throw new NotFoundError('RESOURCE_NOT_FOUND');
-  const [items, events, driver, review, payment, discountCode, promotion] = await Promise.all([
+  const [items, events, driver, review, payment, discountCode, promotion, complaint] = await Promise.all([
     repo.listItems(orderId),
     repo.listEvents(orderId),
     repo.findDriverUser(order.driver_user_id),
@@ -640,10 +640,11 @@ export async function getCustomerOrder(customerUserId, orderId) {
     payments.getForOrder(orderId),
     discountCodeOf(orderId),
     promotionOf(orderId),
+    repo.hasComplaint(orderId),
   ]);
   const restaurant = await restaurants.getRestaurantById(order.restaurant_id);
   return toCustomerOrderDto(
-    { ...order, has_review: Boolean(review), discount_code: discountCode, promotion, restaurant_phone: restaurant?.phone,
+    { ...order, has_review: Boolean(review), has_complaint: Boolean(complaint), discount_code: discountCode, promotion, restaurant_phone: restaurant?.phone,
       restaurant_logo_url: restaurant?.logo_url },
     { items, events, driver, payment: payments.toCustomerDto(payment) },
   );

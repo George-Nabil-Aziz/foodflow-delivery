@@ -102,7 +102,7 @@ the queue, the customer and the restaurant) and `complaint_items`
 
 ## Frontend Requirements
 
-- Customer: "Report a problem" on the order page while the window is open (`ComplaintDialog`); `ComplaintsView` (route `complaints`, nav "Complaints").
+- Customer: "Report a problem" on the order page while the window is open (`ComplaintDialog`); once a complaint exists (`hasComplaint` on the order payload) the page shows "Problem reported", linking to `ComplaintsView` (route `complaints`, nav "Complaints").
 - Restaurant: `ComplaintsView` (route `restaurant-complaints`), read-only.
 - Admin: `ComplaintsView` (route `admin-complaints`) with filters, review, resolve with refund, reject.
 - Shared `ComplaintCard`; Arabic in `i18n/ar/complaints.js`.

@@ -100,6 +100,8 @@ export function toCustomerOrderDto(row, { items = [], events = [], driver = null
         ? { firstName: firstName(driver.full_name), phone: maskPhone(driver.phone) }
         : null,
     canReview: row.status === 'DELIVERED' && !row.has_review,
+    // One complaint per order (spec-25): once sent, the page says so instead of offering another.
+    hasComplaint: Boolean(row.has_complaint),
   };
 }
 

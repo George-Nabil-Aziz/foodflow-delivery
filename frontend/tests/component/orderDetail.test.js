@@ -137,3 +137,14 @@ describe('an order paid partly from the wallet', () => {
     expect(wrapper.text()).not.toContain('Left to pay');
   });
 });
+
+/** spec-25: one complaint per order. */
+describe('an order with a complaint already sent', () => {
+  it('links to it instead of offering another', async () => {
+    const wrapper = await mountPage(baseOrder({
+      status: 'DELIVERED', deliveredAt: new Date().toISOString(), hasComplaint: true,
+    }));
+    expect(wrapper.find('[data-testid="report-problem"]').exists()).toBe(false);
+    expect(wrapper.find('[data-testid="problem-reported"]').text()).toBe('Problem reported');
+  });
+});
