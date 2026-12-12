@@ -117,3 +117,36 @@ describe('answering the last complaint on the last page', () => {
     expect(wrapper.findAll('button').filter((b) => b.text() === 'Start review')).toHaveLength(20);
   });
 });
+
+/** Owner's decision (December 2026): no second refund of money already returned. */
+describe('refunding what was already returned', () => {
+  it('offers no refund when the order\'s money already went back', async () => {
+    vi.spyOn(adminApi, 'complaints').mockResolvedValue({
+      data: [complaint({ status: 'IN_REVIEW', order: { id: 'o1', orderNumber: 'FF-1', totalAmount: '164.76', refundable: '0.00' } })],
+      meta: {},
+    });
+    const wrapper = mount(AdminComplaintsView);
+    await flushPromises();
+    await wrapper.findAll('button').find((b) => b.text() === 'Resolve').trigger('click');
+    expect(wrapper.text()).toContain('Nothing left to refund');
+    expect(wrapper.find('#refund-c1').exists()).toBe(false);
+  });
+
+  it('says the server\'s limit in the admin\'s language', async () => {
+    setLocale('ar');
+    const { useUiStore } = await import('@/stores/ui.store.js');
+    const toast = vi.spyOn(useUiStore(), 'toastError');
+    vi.spyOn(adminApi, 'complaints').mockResolvedValue({ data: [complaint({ status: 'IN_REVIEW' })], meta: {} });
+    vi.spyOn(adminApi, 'resolveComplaint').mockRejectedValue(Object.assign(new Error('Validation failed'), {
+      status: 422, details: [{ field: 'refundAmount', issue: 'must be at most 50.00, ...', max: '50.00' }],
+    }));
+    const wrapper = mount(AdminComplaintsView);
+    await flushPromises();
+    await wrapper.findAll('button').find((b) => b.text() === 'تسوية').trigger('click');
+    await wrapper.find('#reply-c1').setValue('Sorry - refunded.');
+    await wrapper.find('#refund-c1').setValue('80');
+    await wrapper.find('[data-testid="complaint-answer"]').trigger('submit');
+    await flushPromises();
+    expect(toast.mock.calls[0][0]).toContain('كحد أقصى');
+  });
+});

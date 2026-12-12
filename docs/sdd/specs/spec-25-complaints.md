@@ -42,7 +42,7 @@ complaint, and complaints about a driver separately from the order.
 | FR-25.4 | `GET /api/complaints` and `/:id` list and read the customer's own complaints with status, reply and refund |
 | FR-25.5 | `GET /api/admin/complaints` filters by status, category, restaurant and search; `GET /:id` reads one |
 | FR-25.6 | `POST /api/admin/complaints/:id/review` moves `OPEN → IN_REVIEW`; `/resolve { reply, refundAmount? }` and `/reject { reply }` answer an `IN_REVIEW` complaint; anything else is `409 INVALID_COMPLAINT_TRANSITION` |
-| FR-25.7 | A refund is credited to the customer's wallet (`COMPLAINT_REFUND`) in the same transaction, at most the order total (`422` otherwise) |
+| FR-25.7 | A refund is credited to the customer's wallet (`COMPLAINT_REFUND`) in the same transaction, at most what the customer paid and has not had back (`422` otherwise, with `max`); the admin queue carries it as `order.refundable` |
 | FR-25.8 | Every admin step writes an audit row (`COMPLAINT_IN_REVIEW`, `COMPLAINT_RESOLVED`, `COMPLAINT_REJECTED`) in the same transaction |
 | FR-25.9 | After an answer commits, the customer receives `COMPLAINT_ANSWERED` by email in their language, with the reply and any refund |
 | FR-25.10 | `GET /api/restaurant/complaints` and `/:id` show the restaurant its own complaints, read-only, with the customer's first name |
@@ -55,7 +55,7 @@ complaint, and complaints about a driver separately from the order.
 | BR-CP2 | One complaint per order | `uq_complaints_order`, service check |
 | BR-CP3 | Another customer's order or complaint is `404`, never `403` (ADR-010) | service predicates |
 | BR-CP4 | The workflow is `OPEN → IN_REVIEW → RESOLVED | REJECTED`; the last two are final; the change is made under a row lock | `COMPLAINT_TRANSITIONS`, `findForUpdate` |
-| BR-CP5 | A refund goes to the wallet only, never above the order total; the database refuses a refund on anything but a resolved complaint | `resolve`, `chk_complaints_refund` |
+| BR-CP5 | A refund goes to the wallet only, never above what the customer paid (wallet part, card payment, or cash collected on delivery) minus what a cancellation already returned to the card or the wallet; a card refund in flight or failed counts as returned. The database refuses a refund on anything but a resolved complaint | `resolve`, `refundable`, `chk_complaints_refund` |
 | BR-CP6 | An answer needs a reply (the database refuses an answered complaint without one); every step is audited | schemas, `chk_complaints_answer`, `complaintStep` |
 | BR-CP7 | The restaurant reads, never acts, and sees no customer contact details | `toRestaurantDto`, routes |
 
@@ -64,12 +64,12 @@ complaint, and complaints about a driver separately from the order.
 A second problem with the same order belongs in the same complaint. A customer
 who needs to add something contacts support, who can see the order.
 
-### Assumption A-CP2 — the refund ceiling is the order total
+### Decision D-CP2 — no second refund of money already returned (owner, December 2026)
 
-Not the total minus what a card already refunded for a cancelled order: a
-complaint about a cancelled card order is usually about something else (a
-missed event, say), and support decides the amount. The ceiling stops a
-typo, not a judgement.
+Replaces assumption A-CP2 (the ceiling was the order total). A customer whose
+cancelled card order was refunded to the card could also be refunded the same
+amount to the wallet. The ceiling is now what was paid and not given back, so
+a cancelled order whose money all went back can be answered but not refunded.
 
 ### Assumption A-CP3 — who funds a complaint refund
 

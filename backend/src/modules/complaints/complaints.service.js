@@ -6,6 +6,7 @@ import { firstName } from '../../shared/mask.js';
 import * as repo from './complaints.repository.js';
 import * as orders from '../orders/index.js';
 import * as wallet from '../wallet/index.js';
+import * as payments from '../payments/index.js';
 import { canMoveComplaint, complaintProblem } from './complaintRules.js';
 
 /* -------------------------------------------------------------------- dto */
@@ -109,10 +110,20 @@ export const getForRestaurant = (restaurantId, id) =>
 
 /* ------------------------------------------------------------------ admin */
 
-export const adminList = (query) =>
-  page({ status: query.status, category: query.category, restaurantId: query.restaurantId, q: query.q }, query, toAdminDto);
+/** The admin also sees how much can still go back to the customer (BR-CP5). */
+async function withRefundable(dto, trx) {
+  const order = await orders.getOrderById(dto.order.id, trx);
+  return { ...dto, order: { ...dto.order, refundable: await refundable(order, trx) } };
+}
 
-export const adminGet = (id, trx) => one(id, () => true, toAdminDto, trx);
+export async function adminList(query) {
+  const res = await page(
+    { status: query.status, category: query.category, restaurantId: query.restaurantId, q: query.q }, query, toAdminDto,
+  );
+  return { ...res, data: await Promise.all(res.data.map((dto) => withRefundable(dto))) };
+}
+
+export const adminGet = async (id, trx) => withRefundable(await one(id, () => true, toAdminDto, trx), trx);
 
 /** Moves a complaint along OPEN -> IN_REVIEW -> RESOLVED | REJECTED, or refuses (BR-CP4). */
 async function move(id, to, trx) {
@@ -133,18 +144,53 @@ export async function startReview(adminUserId, id, trx) {
   return adminGet(id, trx);
 }
 
+// A card payment that was taken; and of those, the ones refunded or being refunded.
+const CARD_TAKEN = ['PAID', 'REFUNDING', 'REFUNDED', 'REFUND_FAILED'];
+const CARD_RETURNED = ['REFUNDING', 'REFUNDED', 'REFUND_FAILED'];
+
+/**
+ * What the customer paid for the order and has not had back (BR-CP5): the
+ * wallet part, the card payment, or the cash collected at the door, minus
+ * what a cancellation already returned to the card or the wallet. A card
+ * refund that failed is retried by support, so it counts as returned too.
+ */
+async function refundable(order, trx) {
+  const payment = order.payment_method === 'CARD' ? await payments.getForOrder(order.id, trx) : null;
+  const cash = order.payment_method === 'CASH_ON_DELIVERY' && order.status === 'DELIVERED'
+    ? money.subtract(order.total_amount, order.wallet_amount ?? money.ZERO)
+    : money.ZERO;
+  const paid = money.sum([
+    order.wallet_amount ?? money.ZERO, cash, payment && CARD_TAKEN.includes(payment.status) ? payment.amount : money.ZERO,
+  ]);
+  const returned = money.sum([
+    await wallet.returnedForOrder(order.id, trx),
+    // A refund in flight or failed has not filled refunded_amount yet: count all of it.
+    !payment || !CARD_RETURNED.includes(payment.status) ? money.ZERO
+      : payment.status === 'REFUNDED' ? payment.refunded_amount : payment.amount,
+  ]);
+  const left = money.subtract(paid, returned);
+  return money.compare(left, money.ZERO) > 0 ? left : money.ZERO;
+}
+
 /**
  * Resolves with a reply and, optionally, a refund to the customer's wallet,
- * never more than the order total (BR-CP5). The wallet entry is written in the
- * same transaction as the resolution.
+ * never more than what they paid and have not had back (BR-CP5). The wallet
+ * entry is written in the same transaction as the resolution.
  */
 export async function resolve(adminUserId, id, { reply, refundAmount }, trx) {
   const row = await move(id, 'RESOLVED', trx);
   const order = await orders.getOrderById(row.order_id, trx);
   const refund = money.format(refundAmount ?? money.ZERO);
-  if (money.compare(refund, order.total_amount) > 0) {
+  const max = await refundable(order, trx);
+  if (money.compare(refund, max) > 0) {
     throw new ValidationError('VALIDATION_ERROR', {
-      details: [{ field: 'refundAmount', issue: `must be at most the order total, ${order.total_amount}`, max: order.total_amount }],
+      details: [{
+        field: 'refundAmount',
+        issue: money.isZero(max)
+          ? 'nothing left to refund: this order\'s money was already returned'
+          : `must be at most ${max}, what the customer paid and has not had back`,
+        max,
+      }],
     });
   }
   if (!money.isZero(refund)) {

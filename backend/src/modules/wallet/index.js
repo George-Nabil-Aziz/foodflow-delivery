@@ -4,6 +4,7 @@ export {
   creditComplaintRefund,
   payForOrder,
   returnForOrder,
+  returnedForOrder,
   earnForOrder,
   getSummary as getWalletSummary,
   getBalance as getWalletBalance,

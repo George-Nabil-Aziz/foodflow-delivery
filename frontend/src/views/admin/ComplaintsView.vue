@@ -61,7 +61,8 @@ async function review(c) {
 }
 
 function startAnswer(c, outcome) {
-  answer.value = { id: c.id, outcome, reply: '', refundAmount: '', max: c.order.totalAmount };
+  // What the customer paid and has not had back (BR-CP5); the total if the server did not say.
+  answer.value = { id: c.id, outcome, reply: '', refundAmount: '', max: c.order.refundable ?? c.order.totalAmount };
 }
 
 async function sendAnswer() {
@@ -79,10 +80,19 @@ async function sendAnswer() {
     answer.value = { id: null };
     await load(pagination.value.page);
   } catch (err) {
-    ui.toastError(err.details?.[0]?.issue ?? err.message);
+    ui.toastError(refundProblem(err) ?? err.details?.[0]?.issue ?? err.message);
   } finally {
     busy.value = null;
   }
+}
+
+/** A refund the server refused, said in the admin's language. */
+function refundProblem(err) {
+  const d = err.details?.[0];
+  if (d?.field !== 'refundAmount' || d.max === undefined) return null;
+  return Number(d.max) === 0
+    ? t('Nothing left to refund: this order\'s money was already returned.')
+    : t('You can refund at most {max}.', { max: formatMoney(d.max) });
 }
 
 onMounted(() => load());
@@ -124,7 +134,10 @@ onMounted(() => load());
             <form v-else class="space-y-2" data-testid="complaint-answer" @submit.prevent="sendAnswer">
               <label :for="`reply-${c.id}`" class="field-label">{{ t('Reply to the customer') }}</label>
               <textarea :id="`reply-${c.id}`" v-model="answer.reply" rows="3" maxlength="2000" class="field-input" />
-              <div v-if="answer.outcome === 'RESOLVED'">
+              <p v-if="answer.outcome === 'RESOLVED' && Number(answer.max) === 0" class="text-sm text-slate-600">
+                {{ t('Nothing left to refund: this order\'s money was already returned.') }}
+              </p>
+              <div v-else-if="answer.outcome === 'RESOLVED'">
                 <label :for="`refund-${c.id}`" class="field-label">
                   {{ t('Refund to the wallet (optional, up to {max})', { max: formatMoney(answer.max) }) }}
                 </label>

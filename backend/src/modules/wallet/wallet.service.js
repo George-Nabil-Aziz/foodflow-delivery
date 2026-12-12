@@ -53,6 +53,12 @@ export async function payForOrder(userId, { orderId, amount, total }, trx) {
   return post(userId, { kind: 'ORDER_PAYMENT', amount: money.subtract(money.ZERO, amount), orderId }, trx);
 }
 
+/** What the wallet already gave back for a cancelled order, or 0.00. */
+export async function returnedForOrder(orderId, trx) {
+  const entry = await repo.findOrderEntry(orderId, 'ORDER_RETURN', trx);
+  return entry ? money.format(entry.amount) : money.ZERO;
+}
+
 /**
  * Gives the wallet part of a cancelled order back (BR-WL5). Called inside the
  * cancellation transaction; at most once per order (unique index).

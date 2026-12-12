@@ -39,6 +39,8 @@ export default {
   Resolve: 'تسوية',
   'Reply to the customer': 'الرد على العميل',
   'Refund to the wallet (optional, up to {max})': 'استرداد إلى المحفظة (اختياري، حتى {max})',
+  "Nothing left to refund: this order's money was already returned.": 'لا يوجد مبلغ للاسترداد: أموال هذا الطلب أُعيدت بالفعل.',
+  'You can refund at most {max}.': 'يمكنك استرداد {max} كحد أقصى.',
   'Answer sent to the customer': 'تم إرسال الرد إلى العميل',
 
   // API: error.message (PUBLIC_MESSAGES)

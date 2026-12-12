@@ -153,6 +153,39 @@ describe('support works the queue', () => {
     expect((await admin(ctx, `${c.id}/resolve`, { reply: 'Full refund.', refundAmount: '164.76' })).status).toBe(200);
   });
 
+  // Owner's decision (December 2026): no second refund of money already returned.
+  it('refunds nothing on a cancelled card order already refunded to the card', async () => {
+    const ctx = await setup({ status: 'CANCELLED' });
+    await knex('orders').where({ id: ctx.order.id }).update({ payment_method: 'CARD' });
+    await knex('payments').insert({
+      order_id: ctx.order.id, customer_user_id: ctx.customer.id, provider: 'fake', amount: '164.76', currency: 'EGP',
+      status: 'REFUNDED', refunded_amount: '164.76', paid_at: new Date(), refunded_at: new Date(),
+    });
+    const c = (await complain(ctx)).body.data;
+    const queue = await request(app).get('/api/admin/complaints').query({ status: 'OPEN' }).set(authHeader(ctx.admin));
+    expect(queue.body.data[0].order).toMatchObject({ totalAmount: '164.76', refundable: '0.00' });
+    await admin(ctx, `${c.id}/review`).expect(200);
+    const res = await admin(ctx, `${c.id}/resolve`, { reply: 'Sorry.', refundAmount: '10.00' });
+    expect(res.status).toBe(422);
+    expect(res.body.error.details[0]).toMatchObject({ field: 'refundAmount', max: '0.00' });
+    expect(await knex('wallet_entries')).toHaveLength(0);
+    // Answering with no refund is still fine.
+    expect((await admin(ctx, `${c.id}/resolve`, { reply: 'Your card was refunded already.' })).status).toBe(200);
+  });
+
+  it('refunds only what was paid and not returned on a cancelled cash order', async () => {
+    const ctx = await setup({ status: 'CANCELLED' });
+    // 40.00 came from the wallet and went back to it on cancellation; the cash was never paid.
+    await knex('orders').where({ id: ctx.order.id }).update({ wallet_amount: '40.00' });
+    await knex('wallets').insert({ user_id: ctx.customer.id, balance: '40.00' }).onConflict('user_id').merge();
+    await knex('wallet_entries').insert({
+      user_id: ctx.customer.id, kind: 'ORDER_RETURN', amount: '40.00', balance_after: '40.00', order_id: ctx.order.id,
+    });
+    const c = (await complain(ctx)).body.data;
+    await admin(ctx, `${c.id}/review`).expect(200);
+    expect((await admin(ctx, `${c.id}/resolve`, { reply: 'Sorry.', refundAmount: '0.01' })).status).toBe(422);
+  });
+
   it('keeps to the workflow and needs a reply', async () => {
     const ctx = await setup();
     const c = (await complain(ctx)).body.data;
