@@ -38,6 +38,7 @@ export default {
   Earnings: 'الأرباح',
   'By period': 'حسب الفترة',
   GMV: 'إجمالي قيمة الطلبات',
+  'Paid from wallets': 'المدفوع من المحافظ',
 
   // Restaurant statement
   Statement: 'كشف الحساب',

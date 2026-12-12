@@ -17,7 +17,7 @@ const totals = {
   orders: 3, gmv: '398.67', grossFood: '308.00', restaurantPromotions: '7.60', platformDiscounts: '11.60',
   commissionBase: '300.40', commission: '45.06', netPayable: '255.34', deliveryFee: '36.00', tax: '42.27',
   walletUsed: '0.00', driverEarning: '36.00', cancelledOrders: 1, cardRefunds: '0.00', walletRefunds: '0.00',
-  walletGoodwill: '0.00', walletOutstanding: '30.00',
+  walletGoodwill: '0.00', walletOutstanding: '30.00', walletUsed: '42.50',
 };
 const report = {
   period: { from: '2026-11-01', to: '2026-11-05', groupBy: 'day' },
@@ -45,6 +45,23 @@ describe('the admin finance report', () => {
     expect(wrapper.text()).toContain('Commission 15% of food sales');
     expect(wrapper.findAll('[data-testid="finance-restaurant"]')).toHaveLength(1);
     expect(wrapper.text()).toContain('Hassan');
+    // Owner's decision (December 2026): what customers paid from their wallets.
+    expect(wrapper.find('[data-testid="finance-totals"]').text()).toContain('Paid from wallets');
+    expect(wrapper.find('[data-testid="finance-totals"]').text()).toContain('42.50');
+  });
+
+  it('asks for Arabic column names when the admin reads Arabic', async () => {
+    setLocale('ar');
+    vi.spyOn(adminApi, 'financeReport').mockResolvedValue({ data: report });
+    const exportSpy = vi.spyOn(adminApi, 'financeExport').mockResolvedValue(new Blob(['a,b\r\n']));
+    URL.createObjectURL = vi.fn(() => 'blob:x');
+    URL.revokeObjectURL = vi.fn();
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+    const wrapper = mount(FinanceReportView);
+    await flushPromises();
+    await wrapper.findAll('button').find((b) => b.text() === 'تصدير CSV').trigger('click');
+    await flushPromises();
+    expect(exportSpy).toHaveBeenCalledWith(expect.objectContaining({ lang: 'ar' }));
   });
 
   it('downloads a CSV for a section', async () => {
@@ -58,7 +75,7 @@ describe('the admin finance report', () => {
     await flushPromises();
     await wrapper.findAll('button').find((b) => b.text() === 'Export CSV').trigger('click');
     await flushPromises();
-    expect(exportSpy).toHaveBeenCalledWith(expect.objectContaining({ section: 'restaurants' }));
+    expect(exportSpy).toHaveBeenCalledWith(expect.objectContaining({ section: 'restaurants', lang: 'en' }));
     expect(URL.createObjectURL).toHaveBeenCalled();
   });
 });

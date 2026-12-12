@@ -147,7 +147,7 @@ describe('exports', () => {
       .query({ from: today(), to: today(), section: 'orders' }).set(authHeader(ctx.admin));
     const lines = res.text.replace(/^\uFEFF/, '').trim().split('\r\n');
     expect(lines).toHaveLength(4);
-    expect(lines[0]).toBe('Order,Restaurant,Delivered at,Gross food sales,Promotions,Commission base,Commission,Net payable');
+    expect(lines[0]).toBe('Order,Restaurant,Delivered at,Gross food sales,Promotions,Commission base,Commission,Net payable,Paid from wallets');
     const rows = lines.slice(1).map((l) => l.split(','));
     expect(rows.map((r) => r[1]).sort()).toEqual(['Koshary Corner', 'Olive Grill', 'Olive Grill']);
     for (const r of rows) expect(r[2]).toMatch(/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/);
@@ -168,6 +168,30 @@ describe('a restaurant\'s statement', () => {
     const csv = await request(app).get('/api/restaurant/statement/export').query({ from: today(), to: today() }).set(authHeader(ctx.a.owner));
     expect(csv.headers['content-type']).toMatch(/^text\/csv/);
     expect(csv.text.trim().split('\r\n')).toHaveLength(3);
+  });
+});
+
+describe('CSV column names', () => {
+  it('are in Arabic for an Arabic reader, figures unchanged', async () => {
+    const ctx = await setup();
+    const period = { from: today(), to: today() };
+    const en = await request(app).get('/api/admin/reports/finance/export')
+      .query({ ...period, section: 'series' }).set(authHeader(ctx.admin));
+    const ar = await request(app).get('/api/admin/reports/finance/export')
+      .query({ ...period, section: 'series', lang: 'ar' }).set(authHeader(ctx.admin));
+    const [enHead, ...enRows] = en.text.replace(/^\uFEFF/, '').trim().split('\r\n');
+    const [arHead, ...arRows] = ar.text.replace(/^\uFEFF/, '').trim().split('\r\n');
+    expect(enHead).toBe('Period,Orders,GMV,Gross food sales,Commission,Delivery fees,Tax,Paid from wallets');
+    expect(arHead.split(',')).toEqual([
+      'الفترة', 'الطلبات', 'إجمالي قيمة الطلبات', 'إجمالي مبيعات الطعام', 'العمولة', 'رسوم التوصيل', 'الضريبة', 'المدفوع من المحافظ',
+    ]);
+    expect(arRows).toEqual(enRows);
+
+    const statement = await request(app).get('/api/restaurant/statement/export')
+      .query({ ...period, lang: 'ar' }).set(authHeader(ctx.a.owner));
+    expect(statement.text.replace(/^\uFEFF/, '').split('\r\n')[0]).toContain('وقت التوصيل');
+    expect((await request(app).get('/api/restaurant/statement/export')
+      .query({ ...period, lang: 'fr' }).set(authHeader(ctx.a.owner))).status).toBe(422);
   });
 });
 

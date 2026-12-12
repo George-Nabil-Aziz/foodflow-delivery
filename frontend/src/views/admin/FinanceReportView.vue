@@ -4,7 +4,7 @@ import { adminApi } from '../../services/api.js';
 import { useUiStore } from '../../stores/ui.store.js';
 import { formatMoney } from '../../utils/money.js';
 import { monthToDate, saveBlob } from '../../utils/download.js';
-import { t } from '../../i18n/index.js';
+import { locale, t } from '../../i18n/index.js';
 import AppSpinner from '../../components/shared/AppSpinner.vue';
 import AppButton from '../../components/shared/AppButton.vue';
 import PageTitle from '../../components/shared/PageTitle.vue';
@@ -37,7 +37,8 @@ async function load() {
 async function exportCsv(section) {
   exporting.value = section;
   try {
-    const blob = await adminApi.financeExport({ ...period.value, section });
+    // Column names in the reader's language (spec-26 FR-26.7).
+    const blob = await adminApi.financeExport({ ...period.value, section, lang: locale.value });
     saveBlob(blob, `foodflow-${section}-${period.value.from}-to-${period.value.to}.csv`);
   } catch (err) {
     ui.toastError(err.message);
@@ -57,6 +58,7 @@ const TOTALS = [
   ['deliveryFee', 'Delivery fees', true],
   ['driverEarning', 'Driver earnings', true],
   ['tax', 'Tax collected', true],
+  ['walletUsed', 'Paid from wallets', true],
   ['cardRefunds', 'Card refunds', true],
   ['walletRefunds', 'Complaint refunds to wallets', true],
   ['walletGoodwill', 'Goodwill credits to wallets', true],

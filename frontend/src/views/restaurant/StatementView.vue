@@ -5,7 +5,7 @@ import { useUiStore } from '../../stores/ui.store.js';
 import { formatMoney } from '../../utils/money.js';
 import { formatDateTime } from '../../utils/datetime.js';
 import { monthToDate, saveBlob } from '../../utils/download.js';
-import { t } from '../../i18n/index.js';
+import { locale, t } from '../../i18n/index.js';
 import AppSpinner from '../../components/shared/AppSpinner.vue';
 import AppButton from '../../components/shared/AppButton.vue';
 import PeriodPicker from '../../components/shared/PeriodPicker.vue';
@@ -36,7 +36,10 @@ async function load() {
 async function exportCsv() {
   exporting.value = true;
   try {
-    saveBlob(await restaurantApi.statementExport(period.value), `statement-${period.value.from}-to-${period.value.to}.csv`);
+    saveBlob(
+      await restaurantApi.statementExport({ ...period.value, lang: locale.value }),
+      `statement-${period.value.from}-to-${period.value.to}.csv`,
+    );
   } catch (err) {
     ui.toastError(err.message);
   } finally {

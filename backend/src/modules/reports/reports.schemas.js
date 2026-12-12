@@ -14,8 +14,12 @@ export const financeQuery = z.object({
   if (days > 366) ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['to'], message: 'the period can be at most a year' });
 });
 
+// The language of the CSV's column names: the reader's (owner's decision, December 2026).
+const lang = z.enum(['en', 'ar']).default('en');
+
 export const financeExportQuery = financeQuery.and(z.object({
   section: z.enum(['restaurants', 'drivers', 'series', 'orders']).default('restaurants'),
+  lang,
 }));
 
-export const statementExportQuery = financeQuery;
+export const statementExportQuery = financeQuery.and(z.object({ lang }));

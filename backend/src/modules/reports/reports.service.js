@@ -101,6 +101,7 @@ const COLUMNS = {
     { key: 'period', label: 'Period' }, { key: 'orders', label: 'Orders' }, { key: 'gmv', label: 'GMV' },
     { key: 'grossFood', label: 'Gross food sales' }, { key: 'commission', label: 'Commission' },
     { key: 'deliveryFee', label: 'Delivery fees' }, { key: 'tax', label: 'Tax' },
+    { key: 'walletUsed', label: 'Paid from wallets' },
   ],
   orders: [
     { key: 'orderNumber', label: 'Order' }, { key: 'deliveredAt', label: 'Delivered at' },
@@ -113,26 +114,54 @@ const COLUMNS = {
 // Every restaurant's orders in one file: each row says whose it is.
 const PLATFORM_ORDER_COLUMNS = [
   COLUMNS.orders[0], { key: 'restaurant', label: 'Restaurant' }, ...COLUMNS.orders.slice(1),
+  { key: 'walletUsed', label: 'Paid from wallets' },
 ];
+
+/** Column names for a reader in Arabic; the figures and names stay as they are. */
+const ARABIC = {
+  Restaurant: 'المطعم',
+  Orders: 'الطلبات',
+  'Gross food sales': 'إجمالي مبيعات الطعام',
+  'Promotions (restaurant-funded)': 'العروض (يمولها المطعم)',
+  'Discount codes (platform-funded)': 'أكواد الخصم (تمولها المنصة)',
+  'Commission base': 'أساس العمولة',
+  Commission: 'العمولة',
+  'Net payable': 'صافي المستحق',
+  Driver: 'السائق',
+  Deliveries: 'التوصيلات',
+  'Delivery fees': 'رسوم التوصيل',
+  Earnings: 'الأرباح',
+  Period: 'الفترة',
+  GMV: 'إجمالي قيمة الطلبات',
+  Tax: 'الضريبة',
+  'Paid from wallets': 'المدفوع من المحافظ',
+  Order: 'الطلب',
+  'Delivered at': 'وقت التوصيل',
+  Promotions: 'العروض',
+};
+
+const named = (columns, lang) => (lang === 'ar'
+  ? columns.map((c) => ({ ...c, label: ARABIC[c.label] ?? c.label }))
+  : columns);
 
 export async function platformCsv(query) {
   const section = query.section;
   if (section === 'orders') {
     const { orders, lines } = await linesFor(query);
     const byId = new Map(orders.map((o) => [o.id, o]));
-    return toCsv(PLATFORM_ORDER_COLUMNS, lines.map((l) => ({
+    return toCsv(named(PLATFORM_ORDER_COLUMNS, query.lang), lines.map((l) => ({
       ...l,
       restaurant: byId.get(l.orderId).restaurant_name,
       deliveredAt: csvTime(byId.get(l.orderId).delivered_at),
     })));
   }
   const report = await platformReport(query);
-  return toCsv(COLUMNS[section], report[section]);
+  return toCsv(named(COLUMNS[section], query.lang), report[section]);
 }
 
 export async function statementCsv(restaurantId, query) {
   const statement = await restaurantStatement(restaurantId, query);
-  return toCsv(COLUMNS.orders, statement.orders.map((o) => ({
+  return toCsv(named(COLUMNS.orders, query.lang), statement.orders.map((o) => ({
     ...o, deliveredAt: csvTime(o.deliveredAt),
   })));
 }
