@@ -14,6 +14,12 @@ const window = (column) => `${column} >= (?::date)::timestamp AT TIME ZONE ?
   AND ${column} < ((?::date + 1)::timestamp AT TIME ZONE ?)`;
 const windowArgs = ({ from, to, zone }) => [from, zone, to, zone];
 
+/**
+ * How a series row is named: a day, an ISO week (Monday start) or a month, so
+ * a week or month row cannot be read as one day (FR-26.6). Each sorts as text.
+ */
+const BUCKET_LABEL = { day: 'YYYY-MM-DD', week: 'IYYY-"W"IW', month: 'YYYY-MM' };
+
 /** Delivered orders with the snapshot figures every report line is built from. */
 export function deliveredOrders({ from, to, zone, groupBy, restaurantId = null }) {
   return rows(
@@ -21,7 +27,7 @@ export function deliveredOrders({ from, to, zone, groupBy, restaurantId = null }
     SELECT o.id, o.order_number, o.restaurant_id, o.restaurant_name_snapshot AS restaurant_name, o.driver_user_id,
            o.subtotal, o.discount_amount, o.delivery_fee, o.tax_amount, o.total_amount, o.wallet_amount,
            op.amount AS promotion_amount, od.amount AS code_amount, o.delivered_at,
-           to_char(date_trunc(?, o.delivered_at AT TIME ZONE ?), 'YYYY-MM-DD') AS bucket
+           to_char(date_trunc(?, o.delivered_at AT TIME ZONE ?), ?) AS bucket
     FROM orders o
     LEFT JOIN order_promotions op ON op.order_id = o.id
     LEFT JOIN order_discounts od ON od.order_id = o.id
@@ -29,7 +35,7 @@ export function deliveredOrders({ from, to, zone, groupBy, restaurantId = null }
       AND (?::uuid IS NULL OR o.restaurant_id = ?::uuid)
     ORDER BY o.delivered_at, o.id
     `,
-    [groupBy, zone, ...windowArgs({ from, to, zone }), restaurantId, restaurantId],
+    [groupBy, zone, BUCKET_LABEL[groupBy], ...windowArgs({ from, to, zone }), restaurantId, restaurantId],
   );
 }
 

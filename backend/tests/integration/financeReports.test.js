@@ -123,8 +123,15 @@ describe('the platform report reconciles with the orders', () => {
     const firstOfMonth = `${dayOf(EARLIER).slice(0, 8)}01`;
     const res = await report(ctx.admin, { from: firstOfMonth, to: today(), groupBy: 'month' });
     expect(res.status).toBe(200);
-    expect(res.body.data.series[0].period).toBe(firstOfMonth);
+    // A month is named as one (YYYY-MM), so it cannot be read as its first day.
+    expect(res.body.data.series[0].period).toBe(firstOfMonth.slice(0, 7));
     expect(res.body.data.totals.orders).toBe(4);
+  });
+
+  it('names a week by its ISO year and number', async () => {
+    const ctx = await setup();
+    const res = await report(ctx.admin, { from: dayOf(EARLIER), to: today(), groupBy: 'week' });
+    expect(res.body.data.series.map((s) => s.period).every((p) => /^\d{4}-W\d{2}$/.test(p))).toBe(true);
   });
 });
 
