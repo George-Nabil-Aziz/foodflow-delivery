@@ -16,7 +16,11 @@ const reachedAt = computed(() => {
 });
 
 const cancelled = computed(() => props.currentStatus === 'CANCELLED');
-const currentIndex = computed(() => ORDER_FLOW.indexOf(props.currentStatus));
+// A scheduled order (spec-23) starts one step earlier, at "Scheduled".
+const steps = computed(() => (props.currentStatus === 'SCHEDULED' || 'SCHEDULED' in reachedAt.value
+  ? ['SCHEDULED', ...ORDER_FLOW]
+  : ORDER_FLOW));
+const currentIndex = computed(() => steps.value.indexOf(props.currentStatus));
 </script>
 
 <template>
@@ -29,7 +33,7 @@ const currentIndex = computed(() => ORDER_FLOW.indexOf(props.currentStatus));
       </div>
     </li>
 
-    <li v-for="(status, index) in ORDER_FLOW" v-else :key="status" class="flex items-start gap-3">
+    <li v-for="(status, index) in steps" v-else :key="status" class="flex items-start gap-3">
       <span class="mt-1 h-3 w-3 shrink-0 rounded-full"
             :class="index <= currentIndex ? 'bg-primary' : 'bg-slate-300'" aria-hidden="true" />
       <div>
