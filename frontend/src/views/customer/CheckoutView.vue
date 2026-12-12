@@ -4,7 +4,7 @@ import { RouterLink, useRouter } from 'vue-router';
 import { addressApi, orderApi, paymentApi, walletApi } from '../../services/api.js';
 import { useCartStore } from '../../stores/cart.store.js';
 import { useUiStore } from '../../stores/ui.store.js';
-import { formatMoney } from '../../utils/money.js';
+import { formatMoney, formatSignedMoney } from '../../utils/money.js';
 import { CART_ISSUE_LABEL } from '../../utils/orderStatus.js';
 import AppSpinner from '../../components/shared/AppSpinner.vue';
 import AppButton from '../../components/shared/AppButton.vue';
@@ -260,7 +260,7 @@ async function placeOrder() {
             <div class="flex justify-between"><dt class="text-slate-600">{{ t('Subtotal') }}</dt><dd>{{ formatMoney(cart.totals.subtotal) }}</dd></div>
             <div v-if="isPositiveAmount(cart.totals.discountAmount)" class="flex justify-between text-emerald-800">
               <dt>{{ discountLineLabel(cart) }}</dt>
-              <dd>&minus;{{ formatMoney(cart.totals.discountAmount) }}</dd>
+              <dd>{{ formatSignedMoney(-cart.totals.discountAmount) }}</dd>
             </div>
             <div class="flex justify-between"><dt class="text-slate-600">{{ t('Delivery') }}</dt><dd>{{ formatMoney(cart.totals.deliveryFee) }}</dd></div>
             <div class="flex justify-between"><dt class="text-slate-600">{{ t('Tax') }}</dt><dd>{{ formatMoney(cart.totals.taxAmount) }}</dd></div>

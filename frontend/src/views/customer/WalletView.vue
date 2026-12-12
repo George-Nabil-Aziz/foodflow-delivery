@@ -2,7 +2,7 @@
 import { computed, onMounted, ref } from 'vue';
 import { walletApi } from '../../services/api.js';
 import { useUiStore } from '../../stores/ui.store.js';
-import { formatMoney } from '../../utils/money.js';
+import { formatMoney, formatSignedCount, formatSignedMoney } from '../../utils/money.js';
 import { formatDateTime } from '../../utils/datetime.js';
 import { t } from '../../i18n/index.js';
 import { walletEntryLabel, walletEntryReason } from '../../utils/wallet.js';
@@ -60,7 +60,6 @@ async function redeem() {
   }
 }
 
-const signed = (amount) => (Number(amount) > 0 ? `+${formatMoney(amount)}` : `−${formatMoney(String(amount).replace('-', ''))}`);
 
 onMounted(load);
 </script>
@@ -103,7 +102,7 @@ onMounted(load);
               <span v-if="entry.reason" class="block text-slate-600">{{ walletEntryReason(entry) }}</span>
               <span class="block text-xs text-slate-500">{{ formatDateTime(entry.createdAt) }}</span>
             </span>
-            <span :class="Number(entry.amount) > 0 ? 'text-emerald-800' : 'text-slate-800'">{{ signed(entry.amount) }}</span>
+            <span class="whitespace-nowrap" :class="Number(entry.amount) > 0 ? 'text-emerald-800' : 'text-slate-800'">{{ formatSignedMoney(entry.amount) }}</span>
           </li>
         </ul>
       </section>
@@ -117,7 +116,7 @@ onMounted(load);
               <span class="text-slate-900">{{ t(POINTS_LABEL[entry.kind] ?? entry.kind) }}</span>
               <span class="block text-xs text-slate-500">{{ formatDateTime(entry.createdAt) }}</span>
             </span>
-            <span>{{ entry.points > 0 ? `+${entry.points}` : entry.points }}</span>
+            <span>{{ formatSignedCount(entry.points) }}</span>
           </li>
         </ul>
       </section>

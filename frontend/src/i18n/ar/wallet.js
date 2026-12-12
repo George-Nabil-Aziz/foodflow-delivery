@@ -14,6 +14,7 @@ export default {
     'تكسب نقطة واحدة لكل {n} ج.م من الطعام في كل طلب يتم توصيله. {points} نقطة = {value}.',
   'Redeem {points} points for {value}': 'استبدل {points} نقطة بـ {value}',
   '{points} points': '{points} نقطة',
+  'Complaint about order {number}': 'شكوى بخصوص الطلب {number}',
   'Points redeemed': 'تم استبدال النقاط',
   'Wallet history': 'سجل المحفظة',
   'No wallet activity yet.': 'لا يوجد نشاط في المحفظة بعد.',

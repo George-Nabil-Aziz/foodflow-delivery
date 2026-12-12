@@ -115,10 +115,14 @@ describe('the customer wallet history in Arabic', () => {
     mockWallet();
     walletApi.entries.mockResolvedValue(list([
       { id: 'e9', kind: 'POINTS_REDEMPTION', amount: '20.00', reason: '200 points', createdAt: '2026-11-05T10:00:00Z' },
+      { id: 'e8', kind: 'COMPLAINT_REFUND', amount: '75.00', reason: 'Complaint about order FF-1', createdAt: '2026-11-05T09:00:00Z' },
     ]));
     const wrapper = mount(WalletView);
     await flushPromises();
     expect(wrapper.text()).toContain('200 نقطة');
     expect(wrapper.text()).not.toContain('200 points');
+    expect(wrapper.text()).toContain('شكوى بخصوص الطلب \u2066FF-1\u2069');
+    // The sign and the figure are one left-to-right run, so the sign stays in front in Arabic.
+    expect(wrapper.text()).toContain('\u2066+20.00\u2069 ج.م');
   });
 });

@@ -3,7 +3,7 @@ import { ref, watch } from 'vue';
 import { adminApi } from '../../services/api.js';
 import { useUiStore } from '../../stores/ui.store.js';
 import { useFocusTrap } from '../../composables/useFocusTrap.js';
-import { formatMoney } from '../../utils/money.js';
+import { formatMoney, formatSignedMoney } from '../../utils/money.js';
 import { formatDateTime } from '../../utils/datetime.js';
 import { t } from '../../i18n/index.js';
 import { walletEntryLabel, walletEntryReason } from '../../utils/wallet.js';
@@ -91,7 +91,7 @@ async function credit() {
           <li v-for="entry in wallet.entries" :key="entry.id" class="flex justify-between gap-3 py-1.5">
             <span>{{ walletEntryLabel(entry) }}<span v-if="entry.reason" class="block text-slate-600">{{ walletEntryReason(entry) }}</span>
               <span class="block text-xs text-slate-500">{{ formatDateTime(entry.createdAt) }}</span></span>
-            <span dir="ltr">{{ formatMoney(entry.amount) }}</span>
+            <span class="whitespace-nowrap">{{ formatSignedMoney(entry.amount) }}</span>
           </li>
         </ul>
       </template>

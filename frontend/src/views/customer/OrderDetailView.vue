@@ -4,7 +4,7 @@ import { RouterLink, useRoute } from 'vue-router';
 import { orderApi, reviewApi } from '../../services/api.js';
 import { useLiveUpdates } from '../../composables/useLiveUpdates.js';
 import { useUiStore } from '../../stores/ui.store.js';
-import { formatMoney } from '../../utils/money.js';
+import { formatMoney, formatSignedMoney } from '../../utils/money.js';
 import {
   CANCELLATION_REASONS, canCustomerCancel, isTerminal, STATUS_LABEL,
 } from '../../utils/orderStatus.js';
@@ -321,7 +321,7 @@ async function submitReview() {
               <div class="flex justify-between"><dt class="text-slate-600">{{ t('Subtotal') }}</dt><dd>{{ formatMoney(order.subtotal) }}</dd></div>
               <div v-if="Number(order.discountAmount) > 0" class="flex justify-between text-emerald-800">
                 <dt>{{ discountLineLabel(order) }}</dt>
-                <dd>&minus;{{ formatMoney(order.discountAmount) }}</dd>
+                <dd>{{ formatSignedMoney(-order.discountAmount) }}</dd>
               </div>
               <div class="flex justify-between"><dt class="text-slate-600">{{ t('Delivery') }}</dt><dd>{{ formatMoney(order.deliveryFee) }}</dd></div>
               <div class="flex justify-between"><dt class="text-slate-600">{{ t('Tax') }}</dt><dd>{{ formatMoney(order.taxAmount) }}</dd></div>
@@ -330,7 +330,7 @@ async function submitReview() {
               </div>
               <template v-if="Number(order.walletAmount) > 0">
                 <div class="flex justify-between text-emerald-800">
-                  <dt>{{ t('Paid from your wallet') }}</dt><dd>&minus;{{ formatMoney(order.walletAmount) }}</dd>
+                  <dt>{{ t('Paid from your wallet') }}</dt><dd>{{ formatSignedMoney(-order.walletAmount) }}</dd>
                 </div>
                 <div v-if="!cardSettled" class="flex justify-between font-semibold">
                   <dt>{{ t('Left to pay') }}</dt><dd>{{ formatMoney(order.amountDue) }}</dd>

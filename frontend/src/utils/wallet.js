@@ -12,12 +12,16 @@ export const WALLET_ENTRY_LABEL = {
 export const walletEntryLabel = (entry) => t(WALLET_ENTRY_LABEL[entry.kind] ?? entry.kind);
 
 /**
- * The reason under an entry. A redemption's reason is written by the server as
- * "200 points"; it is shown translated. Every other reason is free text typed by
+ * The reason under an entry. The server writes two of them itself, "200 points"
+ * and "Complaint about order FF-…"; those are shown translated. Every other reason is free text typed by
  * a person, shown as written.
  */
 export function walletEntryReason(entry) {
   if (!entry.reason) return null;
   const redeemed = entry.kind === 'POINTS_REDEMPTION' && /^(\d+) points$/.exec(entry.reason);
-  return redeemed ? t('{points} points', { points: Number(redeemed[1]) }) : entry.reason;
+  if (redeemed) return t('{points} points', { points: Number(redeemed[1]) });
+  const complaint = entry.kind === 'COMPLAINT_REFUND' && /^Complaint about order (\S+)$/.exec(entry.reason);
+  // The order number is isolated so Arabic text does not reorder its dashes.
+  if (complaint) return t('Complaint about order {number}', { number: `\u2066${complaint[1]}\u2069` });
+  return entry.reason;
 }
