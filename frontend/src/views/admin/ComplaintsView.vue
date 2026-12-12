@@ -11,6 +11,7 @@ import AppButton from '../../components/shared/AppButton.vue';
 import AppPagination from '../../components/shared/AppPagination.vue';
 import PageTitle from '../../components/shared/PageTitle.vue';
 import ComplaintCard from '../../components/shared/ComplaintCard.vue';
+import FilterSearch from '../../components/shared/FilterSearch.vue';
 
 /**
  * The complaints queue (spec-25): OPEN -> IN_REVIEW -> RESOLVED | REJECTED.
@@ -23,7 +24,8 @@ const complaints = ref([]);
 const pagination = ref({ page: 1, totalPages: 1, total: 0 });
 const loading = ref(true);
 const busy = ref(null);
-const filters = ref({ status: 'OPEN', category: '' });
+// q finds an order number, a restaurant or a customer (FR-25.5).
+const filters = ref({ status: 'OPEN', category: '', q: '' });
 // The complaint being answered, and how.
 const answer = ref({ id: null, outcome: null, reply: '', refundAmount: '', max: null });
 
@@ -33,6 +35,7 @@ async function load(page = 1) {
     const params = { page, limit: 20 };
     if (filters.value.status) params.status = filters.value.status;
     if (filters.value.category) params.category = filters.value.category;
+    if (filters.value.q.trim()) params.q = filters.value.q.trim();
     const res = await adminApi.complaints(params);
     // The last item of the last page was just answered: show the page before it.
     if (res.data.length === 0 && page > 1) {
@@ -101,7 +104,9 @@ onMounted(() => load());
 <template>
   <div>
     <PageTitle :title="t('Complaints')" />
-    <div class="mt-3 flex flex-wrap gap-3">
+    <div class="mt-3 flex flex-wrap items-end gap-3">
+      <FilterSearch id="complaint-search" v-model="filters.q" :placeholder="t('Search by order, restaurant or customer')"
+                    @update:model-value="load(1)" />
       <div>
         <label for="complaint-status" class="field-label">{{ t('Status') }}</label>
         <select id="complaint-status" v-model="filters.status" class="field-input" @change="load(1)">

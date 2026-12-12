@@ -150,3 +150,15 @@ describe('refunding what was already returned', () => {
     expect(toast.mock.calls[0][0]).toContain('كحد أقصى');
   });
 });
+
+/** spec-25 FR-25.5: the queue finds an order, a restaurant or a customer. */
+describe('searching the admin queue', () => {
+  it('sends what the admin types as q', async () => {
+    const list = vi.spyOn(adminApi, 'complaints').mockResolvedValue({ data: [], meta: {} });
+    const wrapper = mount(AdminComplaintsView);
+    await flushPromises();
+    await wrapper.find('#complaint-search').setValue('Olive');
+    await flushPromises();
+    expect(list).toHaveBeenLastCalledWith(expect.objectContaining({ q: 'Olive', status: 'OPEN', page: 1 }));
+  });
+});
